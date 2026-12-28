@@ -29,7 +29,7 @@ bool World::tryFire(Char& c, float ang) {
     if (g.mag <= 0) { if (me) audio.play(S_DRY, .6f); c.fireCd = .25f; startReload(c); return false; }
     if (!(me && cheats.infMags)) g.mag--;
     c.fireCd = s.interval * (me && cheats.fastAttack ? .5f : 1); c.aim = std::max(c.aim, .85f);
-    V2 m = c.muzzlePos(); if (physRay(phys, c.p, m, CAT_WALL | CAT_PROP | CAT_DOOR).hit || dist(m, c.p) > 40) m = c.p + dirOf(ang) * 4.f;
+    V2 m = c.muzzlePos(); if (physRay(phys, c.p, m + dirOf(ang) * 2.f, CAT_WALL | CAT_PROP | CAT_DOOR | (c.crouch ? 0 : CAT_LOW)).hit || dist(m, c.p) > 40) m = c.p + dirOf(ang) * 4.f;
     float sp = s.spread + c.bloom * .5f + len(c.v) / 150 * .035f * (c.aiming ? .5f : 1); if (c.aiming) sp *= .45f; if (c.crouch) sp *= .75f; if (c.holding) sp *= 1.3f; if (c.st == CS_ROLL || c.st == CS_SLIDE) sp *= 1.4f; if (me) sp *= 1 - .07f * profile.up[UP_HANDS];
     bool perfect = me && cheats.perfectAcc; float rec = me && cheats.noRecoil ? 0 : s.recoil; if (!me) rec *= .4f;
     float dm = s.dmg; if (me) { if (cheats.moreDmg) dm *= 2.5f; if (cheats.maxDmg) dm *= 6; dm *= cheats.damage; }
@@ -113,7 +113,8 @@ void World::damage(Char& c, float d, V2 dir, DmgKind k, Char* src, float knock, 
     const bool me = c.isPlayer(), byMe = isPl(src);
     if (me) {
         if (k == DM_WALL && cheats.noCollide) return; if (k == DM_FALL && cheats.noFall) return;
-        d *= k == DM_FALL ? 1 : DIFFS[difficulty()].dmg; if (c.st == CS_SCRIPT) d *= .25f; if (cheats.god) d = 0;
+        d *= k == DM_FALL ? 1 : DIFFS[difficulty()].dmg * (cfg.mission < 10 ? .62f + .042f * cfg.mission : .85f);        // the campaign ramps up; elites late on hit at full weight
+        lastHurt = k; if (c.st == CS_SCRIPT) d *= .25f; if (cheats.god) d = 0;
         if (cheats.infHealth) { c.hp = c.maxHp; }
         stats.dmgTaken += d;
     } else {
@@ -186,7 +187,7 @@ void World::updateMelee(Char& c, float dt) {
     if (!c.atkHit && u >= a.hitAt) {
         c.atkHit = true; const bool me = c.isPlayer(); WClass w = c.disarmed > 0 ? WC_FISTS : c.wd().cls; bool armed = (w == WC_BLADE || w == WC_BLUNT) && c.atk != AK_KICK;
         const WeaponDef& wd = WEAPONS[armed ? c.g().w : W_FISTS]; float reach = std::max(a.reach, armed ? wd.reach : 0.f), dm = wd.dmg * a.dmg, kn = wd.knock * a.knock; bool wide = c.atk == AK_SWING || c.atk == AK_SLASH || c.atk == AK_BACKSLASH || c.atk == AK_HOOK;
-        if (me) { if (cheats.moreDmg) dm *= 2.5f; dm *= cheats.damage; } else dm *= c.boss ? .8f : .6f;
+        if (me) { if (cheats.moreDmg) dm *= 2.5f; dm *= cheats.damage; } else dm *= c.boss ? .55f : .6f;
         V2 f = dirOf(c.face); int hits = 0;
         for (auto& up : chars) {
             Char& o = *up; if (&o == &c || !o.alive() || o.vis < 0 || o.heldBy == &c) continue; if (me ? o.type == CT_CIV : !(o.isPlayer() || (cheats.infight && c.ai.target == &o))) continue;

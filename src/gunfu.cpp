@@ -160,7 +160,7 @@ void World::updateFinisher(float dt) {
     // ---- event on the phase's last frame
     V2 hp = v->pos(); float big = std::max(v->maxHp, v->hp) * 3 + v->armor + 9999; Snd shot = Snd(int(S_SHOT0) + std::max(0, int(c.g().w) - 1));
     auto muzzle = [&]() { if (isGun(c.g().w)) { audio.at(c.ws().suppressed ? S_SUPP : shot, c.p, 1); if (!cheats.infMags && c.g().mag > 0) c.g().mag--; V2 m = c.muzzlePos(); light(m, 130, rgb(0xffc070), 1.9f, 20); particle(PK_FLASH, m, dir * 20.f, 18, 0, .06f, 10, rgb(0xffe0a0)); particle(PK_CASING, m, perp(dir) * 50.f, 18, 50, 3, 1, rgb(0xe0b050)); c.kickV = .9f; noise(c.p, c.ws().loud, 1, &c); } else audio.at(S_BLUNT, c.p); };
-    auto slay = [&](V2 vel, DmgKind kd) { bool boss = v->boss; damage(*v, big * std::max(1.f, cheats.enemyHealth), norm(vel), kd, &c, 0); if (!v->alive() && v->ragOn) v->rag.impulse(v->pos(), vel); if (boss) killcam = 1.f; addShake(.4f); if (!cheats.noHitstop) hitstop = .06f; stats.score += 60; };
+    auto slay = [&](V2 vel, DmgKind kd) { bool boss = v->boss; damage(*v, big * std::max(1.f, cheats.enemyHealth), norm(vel), kd, &c, 0); if (!v->alive() && v->ragOn) v->rag.impulse(v->pos(), vel); if (boss) killcam = 1.f; addShake(.4f); if (!cheats.noHitstop) hitstop = .06f; stats.score += 60; c.hp = std::min(c.maxHp, c.hp + 14); focus = std::min(focusMax, focus + 6); };        // finishing people is how you stay alive
     if (ph.ev != E0) { addShake(.18f); }
     switch (ph.ev) {
         case E_SHOT: muzzle(); blood(hp, dir, .6f); audio.at(S_FLESH, hp); break;

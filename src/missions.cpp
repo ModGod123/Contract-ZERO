@@ -114,7 +114,7 @@ const vector<MissionDef> MISSIONS = {
     {"ZERO SUM", "The Registry ferry", "Marta Quill is on board. So is the man she trained to be you, in case you said no.", 3000, 560,
         {{20, 54, 22, 40, 1.1f, 1, 4.4f, N, "Ten minutes to midnight. Snow over the harbour, and one boat with its lights on."}, {63, 34, 63, 28, 1, 1.3f, 4.6f, M, "Seven of them, and none of them could have done it to the others. I did try to make it fair."}, {63, 28, 63.4f, 30, 1.3f, 1.8f, 4, LK_PROXY, "I've read your file. I've improved on it."}},
         {{O_USE, "Lower the gangway", 1, 0, 0, 0, {{M, "The gangway's locked, dear. Controls are in the harbour office."}}, {}},
-         {O_KILLGROUP, "Take the deck", 14, 0, 0, 0, {{M, "I'd have asked you nicely. But you'd retired, and you were happy. What was I supposed to do with happy?"}}, {}},
+         {O_KILLGROUP, "Take the deck", 14, 0, 0, 0, {{M, "I'd have asked you nicely. But you'd retired, and you were happy. What was I supposed to do with happy?"}}, {}, 14},
          {O_KILLGROUP, "Kill the Proxy", 15, 0, 0, 0, {{LK_PROXY, "Contract One. That's what she calls me."}}, {{LK_PROXY, "She said... I was better."}, {Z, "She said that to me too."}}, 15},
          {O_CHOICE, "Sign the register, or burn it", 8, 0, 0, 0, {{M, "Come in out of the snow. It's yours if you sign. You're the last holder, I'm only the notary. That's how it was always going to go."}}, {}, 0, 0, 5}},
         {}, {"FERRY TICKET - Two passengers, one way. Dated for tonight. Bought six years ago.", "MARTA, note to self - 'If he signs, I was right about him. If he doesn't, I was right about him.'"}},

@@ -60,7 +60,7 @@ void World::updateAI(Char& c, float dt) {
     if (a.think <= 0) {
         float step = .1f - a.think; a.think = .08f + rng.f() * .05f;
         if (t && t->alive() && !(ghost && t->isPlayer())) {
-            V2 d = t->hitPos() - c.p; float L = len(d), view = 285 * D.view * (t->crouch ? .62f : 1) * (a.mode == AI_COMBAT ? 1.35f : 1), cone = a.mode == AI_COMBAT ? 2.f : 1.1f;
+            V2 d = t->hitPos() - c.p; float L = len(d), view = 250 * D.view * (t->crouch ? .62f : 1) * (a.mode == AI_COMBAT ? 1.35f : 1), cone = a.mode == AI_COMBAT ? 2.f : 1.1f;
             bool in = L < view && (std::fabs(angDiff(angOf(d), c.face)) < cone || L < 22); a.sees = in && !inSmoke(c.p, t->hitPos()) && los(c.p, t->hitPos());
             if (a.sees && t->isPlayer() && t->cover && t->crouch && !t->aiming && std::fabs(t->lean) < .3f && physRay(phys, c.p, t->p, CAT_LOW).hit && L > 40 && a.mode != AI_COMBAT) a.sees = false;
             if (a.sees) { a.aware = std::min(1.f, a.aware + step * (2.2f - 1.5f * L / view) / (D.react * 1.15f) * skill); a.lastPos = t->p; a.lostT = 0; if (t->isPlayer() && a.aware >= 1) { lastKnown = t->p; lastKnownT = 0; } }

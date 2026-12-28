@@ -27,7 +27,7 @@ const PropDef PROPS[P_COUNT] = {
     {"Weight bench", 24, 10, 8, PF_LOW | PF_METAL, 0, rgb(0x2a2a30)}, {"Ring post", 5, 5, 17, PF_METAL | PF_ROUND, 0, rgb(0x8a2020)}, {"Fountain", 44, 44, 7, PF_LOW | PF_ROUND, 0, rgb(0x7a766c)},
     {"Forklift", 20, 34, 18, PF_METAL, 0, rgb(0xa87820)}, {"Pallet", 18, 18, 5, PF_LOW | PF_BREAK | PF_WOOD, 30, rgb(0x5a4630)}, {"Street lamp", 6, 6, 28, PF_LIGHT | PF_ROUND | PF_METAL, 0, rgb(0x26282e)},
     {"Longcase clock", 13, 9, 27, PF_BREAK | PF_WOOD, 40, rgb(0x3a2216)}, {"Workbench", 32, 13, 10, PF_LOW | PF_WOOD, 0, rgb(0x46321e)}, {"File cabinet", 10, 12, 17, PF_METAL | PF_LOW, 0, rgb(0x4a5250)},
-    {"Ledger", 12, 9, 8, PF_USE | PF_BREAK | PF_LIGHT, 40, rgb(0x5a1a1a)}, {"Turnstile", 14, 5, 11, PF_LOW | PF_METAL, 0, rgb(0x70757c)}, {"Armchair", 14, 13, 9, PF_LOW | PF_BREAK, 50, rgb(0x2e3a34)},
+    {"Ledger", 12, 9, 8, PF_LOW | PF_USE | PF_BREAK | PF_LIGHT, 40, rgb(0x5a1a1a)}, {"Turnstile", 14, 5, 11, PF_LOW | PF_METAL, 0, rgb(0x70757c)}, {"Armchair", 14, 13, 9, PF_LOW | PF_BREAK, 50, rgb(0x2e3a34)},
 };
 
 #define SK1 rgb(0xd8a888)
@@ -113,7 +113,7 @@ struct Canvas {
         c = o;
     }
 };
-float hash2(int x, int y, int s) { uint32_t h = uint32_t(x * 374761393 + y * 668265263 + s * 1274126177); h = (h ^ (h >> 13)) * 1274126177u; return ((h ^ (h >> 16)) & 0xffff) / 65535.f; }
+float hash2(int x, int y, int s) { uint32_t h = uint32_t(x) * 374761393u + uint32_t(y) * 668265263u + uint32_t(s) * 1274126177u; h = (h ^ (h >> 15)) * 2246822519u; h = (h ^ (h >> 13)) * 3266489917u; return ((h ^ (h >> 16)) & 0xffff) / 65535.f; }
 float vnoise(float x, float y, int per, int s) {            // tileable value noise
     int xi = int(std::floor(x)), yi = int(std::floor(y)); float fx = smooth(x - xi), fy = smooth(y - yi);
     auto m = [&](int v) { return ((v % per) + per) % per; };
@@ -143,12 +143,12 @@ Spr blit(const Canvas& s, bool wrap = false) {
 
 // ------------------------------------------------------------------ floors (64 world px, tileable)
 Spr paintFloor(Floor f) {
-    Canvas s(64, 64, f + 11);
+    const float SZ = f == F_ASPHALT || f == F_GRASS ? 128.f : 64.f; const int K = int(SZ / 64); Canvas s(SZ, SZ, f + 11);
     for (int j = 0; j < s.h; j++) for (int i = 0; i < s.w; i++) {
-        float x = i / 2.f, y = j / 2.f, n = fbm(i / 16.f, j / 16.f, 8, f * 7), n2 = hash2(i, j, f); Color c{90, 90, 90, 255}; float z = 1, g = .1f;
+        float x = i / 2.f, y = j / 2.f, n = fbm(i / 16.f, j / 16.f, 8 * K, f * 7), n2 = hash2(i, j, f); Color c{90, 90, 90, 255}; float z = 1, g = .1f;
         auto seam = [&](float v, float per, float w) { float m = std::fmod(v, per); return m < w; };
         switch (f) {
-            case F_ASPHALT: case F_PARKING: { c = rgb(f == F_ASPHALT ? 0x2b2d36 : 0x3a3b40); c = shade(c, .72f + n * .45f + (n2 - .5f) * .22f); z = 1 + n2 * .5f; float p = fbm(i / 32.f, j / 32.f, 4, 91); g = f == F_ASPHALT ? .25f + sat((p - .42f) * 7) * .75f : .12f + sat((p - .6f) * 6) * .5f; if (g > .7f) { z = .6f; c = shade(c, .72f); } break; }
+            case F_ASPHALT: case F_PARKING: { c = rgb(f == F_ASPHALT ? 0x2b2d36 : 0x3a3b40); c = shade(c, .72f + n * .45f + (n2 - .5f) * .22f); float p = fbm(i / 32.f, j / 32.f, 4 * K, 91), wet = f == F_ASPHALT ? smooth((p - .4f) * 5) : smooth((p - .6f) * 5) * .6f; g = mix(f == F_ASPHALT ? .3f : .12f, .95f, wet); z = 1 + n2 * .5f * (1 - wet); c = shade(c, 1 - .3f * wet); break; }
             case F_SIDEWALK: { c = shade(rgb(0x565660), .8f + n * .35f + (n2 - .5f) * .1f); g = .35f + n * .3f; if (seam(x, 32, 1) || seam(y, 32, 1)) { c = shade(c, .5f); z = 0; } else if (seam(x + .9f, 32, 1)) z = 1.4f; break; }
             case F_WOOD: case F_DOCK: { int row = int(y / 5.334f); float off = hash2(row, 3, f) * 64, bx = std::fmod(x + off, 64.f); int pl = int(bx / 32); float t = hash2(row, pl, 5 + f), gr = hash2(i / 7 + pl * 40, j, 9); c = blend(rgb(f == F_WOOD ? 0x5a3a26 : 0x4a463e), rgb(f == F_WOOD ? 0x7a5234 : 0x6a6458), t); c = shade(c, .8f + gr * .28f); g = f == F_WOOD ? .32f : .4f; if (std::fmod(y, 5.334f) < .6f || std::fmod(bx, 32.f) < .6f) { c = shade(c, .45f); z = 0; } break; }
             case F_PARQUET: { int bxx = int(x / 8), by = int(y / 8); bool v = (bxx + by) & 1; float u = v ? std::fmod(x, 8.f) : std::fmod(y, 8.f); int st = int(u / 2.67f); c = shade(blend(rgb(0x6a4226), rgb(0x8a5c36), hash2(bxx * 4 + st, by, 6)), .8f + hash2(v ? i : i / 5, v ? j / 5 : j, 4) * .25f); g = .5f; if (std::fmod(u, 2.67f) < .5f || std::fmod(v ? y : x, 8.f) < .5f) { c = shade(c, .5f); z = .3f; } break; }
@@ -156,7 +156,7 @@ Spr paintFloor(Floor f) {
             case F_MARBLE: { float vein = std::fabs(std::sin((x - y * .6f) * .15f + n * 11)); c = shade(rgb(0x7c7874), .85f + n * .3f); if (vein < .08f) c = rgb(0xb09050); g = .78f; if (seam(x, 32, .5f) || seam(y, 32, .5f)) { c = shade(c, .55f); z = .5f; } break; }
             case F_CARPET: { float u = std::fabs(std::fmod(x, 16.f) - 8), v = std::fabs(std::fmod(y, 16.f) - 8); c = rgb(0x5a1820); if (std::fabs(u + v - 8) < .9f) c = rgb(0xa87838); else if (u + v < 2.2f) c = rgb(0xb89048); else if (std::fabs(u + v - 5) < .6f) c = rgb(0x38101a); c = shade(c, .82f + n2 * .3f); z = 1 + n2 * .7f; g = .03f; break; }
             case F_OFFICE: { bool k = (int(x / 16) + int(y / 16)) & 1; c = shade(rgb(k ? 0x3a4450 : 0x343c48), .85f + n2 * .28f); z = 1 + n2 * .5f; g = .03f; if (seam(x, 16, .5f) || seam(y, 16, .5f)) c = shade(c, .8f); break; }
-            case F_CONCRETE: { c = shade(rgb(0x5a5852), .7f + n * .5f + (n2 - .5f) * .1f); g = .1f + sat((n - .55f) * 5) * .4f; float cr = std::fabs(fbm(i / 21.33f, j / 21.33f, 6, 55) - .5f); if (cr < .008f) { c = shade(c, .55f); z = .3f; } break; }
+            case F_CONCRETE: { c = shade(rgb(0x5a5852), .7f + n * .5f + (n2 - .5f) * .1f); g = .1f + sat((n - .55f) * 5) * .4f; float cr = std::fabs(fbm(i / 21.33f, j / 21.33f, 6, 55) - .5f); if (cr < .008f && n > .56f) { c = shade(c, .55f); z = .3f; } break; }
             case F_CLUB: { int a = int(x / 16), b = int(y / 16); c = shade(rgb(0x1a1826), .9f + hash2(a, b, 2) * .4f); g = .85f; if (std::fmod(x, 16.f) < .9f || std::fmod(y, 16.f) < .9f) { c = rgb(0x08080c); z = .3f; } break; }
             case F_GRASS: { float bl = hash2(i, j / 3, 8); c = shade(blend(rgb(0x1c3220), rgb(0x34502c), n), .7f + bl * .6f); z = 1 + bl * 1.4f; g = .15f; break; }
             case F_GRAVEL: { float pb = hash2(i / 2, j / 2, 4); c = shade(blend(rgb(0x6a645a), rgb(0x8a8272), pb), .65f + pb * .5f); z = pb * 1.6f; g = .12f; break; }
@@ -164,7 +164,7 @@ Spr paintFloor(Floor f) {
             case F_GRATE: { bool k = std::fmod(x, 4.f) < 1.1f || std::fmod(y, 8.f) < 1.1f; c = k ? shade(rgb(0x5c6066), .8f + n * .4f) : rgb(0x0a0b0e); z = k ? 1.5f : 0; g = k ? .5f : 0; break; }
             case F_WATER: { float w = std::sin(x * .3927f + n * 8) * .5f + std::sin(y * .589f + n * 6) * .5f; c = blend(rgb(0x0c1c28), rgb(0x1c3c4c), w * .5f + .5f); z = 1 + w * 1.2f; g = 1; break; }
             case F_PIT: c = shade(rgb(0x050507), .6f + n * .8f); g = 0; break;
-            case F_CANVAS: { c = shade(rgb(0xb8ae98), .82f + n * .25f + n2 * .06f); g = .05f; z = 1 + ((i + j) & 1) * .25f; if (n > .66f) c = blend(c, rgb(0x6a2a20), .35f); break; }
+            case F_CANVAS: { c = shade(rgb(0xb8ae98), .82f + n * .25f + n2 * .06f); g = .05f; z = 1 + ((i + j) & 1) * .25f; if (n > .72f) c = blend(c, rgb(0x6a2a20), .22f); break; }
             default: break;
         }
         int q = j * s.w + i; s.c[q] = c; s.z[q] = z; s.g[q] = g;
@@ -342,8 +342,8 @@ const uint8_t FONT[95][5] = {
     {0x3E,0x51,0x49,0x45,0x3E},{0,0x42,0x7F,0x40,0},{0x42,0x61,0x51,0x49,0x46},{0x21,0x41,0x45,0x4B,0x31},{0x18,0x14,0x12,0x7F,0x10},{0x27,0x45,0x45,0x45,0x39},{0x3C,0x4A,0x49,0x49,0x30},{1,0x71,9,5,3},{0x36,0x49,0x49,0x49,0x36},{6,0x49,0x49,0x29,0x1E},{0,0x36,0x36,0,0},{0,0x56,0x36,0,0},{8,0x14,0x22,0x41,0},{0x14,0x14,0x14,0x14,0x14},{0,0x41,0x22,0x14,8},{2,1,0x51,9,6},
     {0x32,0x49,0x79,0x41,0x3E},{0x7E,0x11,0x11,0x11,0x7E},{0x7F,0x49,0x49,0x49,0x36},{0x3E,0x41,0x41,0x41,0x22},{0x7F,0x41,0x41,0x22,0x1C},{0x7F,0x49,0x49,0x49,0x41},{0x7F,9,9,9,1},{0x3E,0x41,0x49,0x49,0x7A},{0x7F,8,8,8,0x7F},{0,0x41,0x7F,0x41,0},{0x20,0x40,0x41,0x3F,1},{0x7F,8,0x14,0x22,0x41},{0x7F,0x40,0x40,0x40,0x40},{0x7F,2,0xC,2,0x7F},{0x7F,4,8,0x10,0x7F},{0x3E,0x41,0x41,0x41,0x3E},
     {0x7F,9,9,9,6},{0x3E,0x41,0x51,0x21,0x5E},{0x7F,9,0x19,0x29,0x46},{0x46,0x49,0x49,0x49,0x31},{1,1,0x7F,1,1},{0x3F,0x40,0x40,0x40,0x3F},{0x1F,0x20,0x40,0x20,0x1F},{0x3F,0x40,0x38,0x40,0x3F},{0x63,0x14,8,0x14,0x63},{7,8,0x70,8,7},{0x61,0x51,0x49,0x45,0x43},{0,0x7F,0x41,0x41,0},{2,4,8,0x10,0x20},{0,0x41,0x41,0x7F,0},{4,2,1,2,4},{0x40,0x40,0x40,0x40,0x40},
-    {0,1,2,4,0},{0x20,0x54,0x54,0x54,0x78},{0x7F,0x48,0x44,0x44,0x38},{0x38,0x44,0x44,0x44,0x20},{0x38,0x44,0x44,0x48,0x7F},{0x38,0x54,0x54,0x54,0x18},{8,0x7E,9,1,2},{0x0C,0x52,0x52,0x52,0x3E},{0x7F,8,4,4,0x78},{0,0x44,0x7D,0x40,0},{0x20,0x40,0x44,0x3D,0},{0x7F,0x10,0x28,0x44,0},{0,0x41,0x7F,0x40,0},{0x7C,4,0x18,4,0x78},{0x7C,8,4,4,0x78},{0x38,0x44,0x44,0x44,0x38},
-    {0x7C,0x14,0x14,0x14,8},{8,0x14,0x14,0x18,0x7C},{0x7C,8,4,4,8},{0x48,0x54,0x54,0x54,0x20},{4,0x3F,0x44,0x40,0x20},{0x3C,0x40,0x40,0x20,0x7C},{0x1C,0x20,0x40,0x20,0x1C},{0x3C,0x40,0x30,0x40,0x3C},{0x44,0x28,0x10,0x28,0x44},{0x0C,0x50,0x50,0x50,0x3C},{0x44,0x64,0x54,0x4C,0x44},{0,8,0x36,0x41,0},{0,0,0x7F,0,0},{0,0x41,0x36,8,0},{2,1,2,4,2}};
+    {0,1,2,4,0},{0x20,0x54,0x54,0x54,0x78},{0x7F,0x48,0x44,0x44,0x38},{0x38,0x44,0x44,0x44,0x20},{0x38,0x44,0x44,0x48,0x7F},{0x38,0x54,0x54,0x54,0x18},{8,0x7E,9,1,2},{0x18,0xA4,0xA4,0x9C,0x78},{0x7F,8,4,4,0x78},{0,0x44,0x7D,0x40,0},{0x20,0x40,0x40,0x3D,0},{0x7F,0x10,0x28,0x44,0},{0,0x41,0x7F,0x40,0},{0x7C,4,0x18,4,0x78},{0x7C,8,4,4,0x78},{0x38,0x44,0x44,0x44,0x38},
+    {0xFC,0x18,0x24,0x24,0x18},{0x18,0x24,0x24,0x18,0xFC},{0x7C,8,4,4,8},{0x48,0x54,0x54,0x54,0x20},{4,0x3F,0x44,0x40,0x20},{0x3C,0x40,0x40,0x20,0x7C},{0x1C,0x20,0x40,0x20,0x1C},{0x3C,0x40,0x30,0x40,0x3C},{0x44,0x28,0x10,0x28,0x44},{0x4C,0x90,0x90,0x90,0x7C},{0x44,0x64,0x54,0x4C,0x44},{0,8,0x36,0x41,0},{0,0,0x7F,0,0},{0,0x41,0x36,8,0},{2,1,2,4,2}};
 }  // namespace
 
 void Art::build(bool upload) {
@@ -370,9 +370,10 @@ void Art::build(bool upload) {
     if (upload) {
         Image a{A.data(), AS, AS, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8}, n{N.data(), AS, AS, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
         albedo = LoadTextureFromImage(a); normal = LoadTextureFromImage(n);
+        { Image f = GenImageColor(95 * 6, 8, BLANK); for (int g = 0; g < 95; g++) for (int i = 0; i < 5; i++) for (int j = 0; j < 8; j++) if (FONT[g][i] >> j & 1) ImageDrawPixel(&f, g * 6 + i, j, WHITE); font = LoadTextureFromImage(f); UnloadImage(f); }      // UI text: point-sampled
         SetTextureFilter(albedo, TEXTURE_FILTER_BILINEAR); SetTextureFilter(normal, TEXTURE_FILTER_BILINEAR);
         TraceLog(LOG_INFO, "ART: atlas filled to row %d of %d", cy + rowH, AS);
     }
     vector<Color>().swap(A); vector<Color>().swap(N);
 }
-void Art::unload() { UnloadTexture(albedo); UnloadTexture(normal); }
+void Art::unload() { UnloadTexture(albedo); UnloadTexture(normal); UnloadTexture(font); }

@@ -119,6 +119,7 @@ struct World {
     vector<RadioLine> radio; vector<string> keys; int foliosFound = 0; uint32_t folioMask = 0; int marksFound = 0;
     vector<SpawnDef> deferred;                        // groups that enter when an objective calls for them
     bool weaponsLocked = false; Gun lockedGuns[4];
+    int lastHurt = 0;                                 // DmgKind of the last hit on the player
     int choice = 0;                                   // ending: 1 sign, 2 burn
     Char* bossIntro = nullptr;
     FinisherRun fin; Stats stats; V2 aimAt{}; bool playerInput = true;

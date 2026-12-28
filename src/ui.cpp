@@ -5,13 +5,13 @@
 namespace ui {
 bool headless = false; float clock = 0;
 static Input in; static bool active = true; static string focus; static V2 lastMouse{}; static bool last = false;
-struct W { Rectangle r; string l; }; static vector<W> cur, prev; static int seenFocus = 0;
+struct W { Rectangle r; string l; }; static vector<W> cur, prev;
 
 float width(const string& s, float k) { return s.size() * 6 * k; }
 void text(float x, float y, const string& s, Color c, float k) {
     if (headless || !c.a) return;
-    x = std::floor(x); y = std::floor(y); const float AT = 2048;
-    for (unsigned char ch : s) { if (ch > 32 && ch < 127) { const Spr& g = art.glyph[ch - 32]; DrawTexturePro(art.albedo, {g.u0 * AT, g.v0 * AT, 6, 8}, {x, y, 6 * k, 8 * k}, {0, 0}, 0, c); } x += 6 * k; }
+    x = std::floor(x); y = std::floor(y); 
+    for (unsigned char ch : s) { if (ch > 32 && ch < 127) { DrawTexturePro(art.font, {(ch - 32) * 6.f, 0, 6, 8}, {x, y, 6 * k, 8 * k}, {0, 0}, 0, c); } x += 6 * k; }
 }
 void textC(float cx, float y, const string& s, Color c, float k) { text(cx - width(s, k) / 2, y, s, c, k); }
 void textR(float rx, float y, const string& s, Color c, float k) { text(rx - width(s, k), y, s, c, k); }

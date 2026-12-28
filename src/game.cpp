@@ -7,7 +7,7 @@ Game game;
 const char* gradeName(int g) { static const char* N[] = {"-", "BREACH", "SETTLED", "CLEAN", "ZERO"}; return N[std::clamp(g, 0, 4)]; }
 
 void Game::init() { loadState = loadProfile(); menuScene(); fade = 1; fadeT = 0; if (loadState == 2) note("SAVE WAS DAMAGED - RESTORED FROM BACKUP"); if (loadState == 3) note("SAVE WAS UNREADABLE - STARTED FRESH, OLD FILE KEPT"); }
-void Game::go(Screen s) { screen = s; ui::resetFocus(); scroll = 0; rebind = -1; }
+void Game::go(Screen s) { screen = s; switched = true; ui::resetFocus(); scroll = 0; rebind = -1; }
 void Game::confirm(const string& t, void (*fn)()) { confirmText = t; confirmFn = fn; confirmBack = screen; go(SC_CONFIRM); ui::focusOn("Cancel"); }
 void Game::menuScene() {
     WorldCfg c; c.mission = 0; c.graphicsParticles = profile.set.effects; world.load(c, profile); world.deferred.clear(); world.playerInput = false; menuWorld = true; world.radio.clear();
@@ -16,7 +16,7 @@ void Game::menuScene() {
 }
 void Game::startMission(int m, bool fp) {
     mission = m; freeplay = fp; menuWorld = false; cp.valid = false; cpObj = 999; WorldCfg c; c.mission = m; c.diff = profile.diff; c.freeplay = fp; c.graphicsParticles = profile.set.effects; c.trainKind = trainKind; c.trainCount = trainCount; world.load(c, profile);
-    profile.started = true; saveProfile(); resSaved = false; lastHits = 0; mapOpen = mapPick = false; cam.p = cam.tgt = world.pl->p; cam.zoom = cam.zt = 1.4f; fade = 1; fadeT = 0; audio.sting = false; bossCardT = 0;
+    profile.started = true; saveProfile(); resSaved = false; lastHits = 0; mapOpen = mapPick = false; cam.p = cam.tgt = world.pl->p; cam.zoom = cam.zt = 1.6f; fade = 1; fadeT = 0; audio.sting = false; bossCardT = 0;
     if (fp || m >= 10 || MISSIONS[m].intro.empty()) { beginPlay(); return; }
     vector<Shot> s; if (m == 0) s = OPENING; for (auto& q : MISSIONS[m].intro) s.push_back(q); playCutscene(s, [] { game.beginPlay(); });
 }
@@ -29,7 +29,7 @@ void Game::saveCheckpoint() {
     vector<int> alive; for (auto& c : world.chars) if (c->alive()) alive.push_back(c->id); int last = 0; for (auto& c : world.chars) last = std::max(last, c->id); for (int i = 2; i <= last; i++) if (std::find(alive.begin(), alive.end(), i) == alive.end()) k.dead.push_back(i); cp = k;
 }
 void Game::loadCheckpoint() {
-    Checkpoint k = cp; WorldCfg c; c.mission = k.mission; c.diff = profile.diff; c.graphicsParticles = profile.set.effects; world.load(c, profile); mission = k.mission; auto& D = world.def->obj;
+    Checkpoint k = cp; WorldCfg c; c.mission = k.mission; c.diff = profile.diff; c.graphicsParticles = profile.set.effects; world.load(c, profile); static uint32_t retry = 1; rng.s += ++retry * 7717; mission = k.mission; auto& D = world.def->obj;
     auto drop = [&](int id) { for (auto it = world.chars.begin(); it != world.chars.end(); ++it) if ((*it)->id == id && !(*it)->isPlayer()) { b2DestroyBody((*it)->body); world.chars.erase(it); return; } }; for (int id : k.dead) drop(id);         // ids are assigned in load order, so they match
     for (size_t i = 0; i < k.objI; i++) { const Objective& o = D[i]; if (o.spawn) std::erase_if(world.deferred, [&](auto& d) { return d.group == o.spawn; }); if (o.type == O_KILLGROUP) { vector<int> ids; for (auto& ch : world.chars) if (ch->hostile() && ch->group == o.tag) ids.push_back(ch->id); for (int id : ids) drop(id); }
         if (o.unlock) for (auto& d : world.doors) if (d->key == o.unlock) { d->locked = false; b2RevoluteJoint_SetLimits(d->joint, -1.75f, 1.75f); }
@@ -50,8 +50,8 @@ void Game::updateCutscene(float dt, const Input& in) {
 // ------------------------------------------------------------------ camera
 void Game::updateCamera(float dt, const Input& in) {
     if (cs.on) return; if (menuWorld) { V2 d{33 * TILE + std::sin(t * .13f) * 40, 23 * TILE + std::cos(t * .1f) * 18}; cam.p = mix(cam.p, d, damp(1, dt)); cam.zoom = 1.75f + .1f * std::sin(t * .09f); return; }
-    if (cheats.freeCam && screen == SC_PLAY) { V2 d{float(IsKeyDown(KEY_RIGHT)) - IsKeyDown(KEY_LEFT), float(IsKeyDown(KEY_DOWN)) - IsKeyDown(KEY_UP)}; cam.p += d * (260 * dt); cam.zoom = mix(cam.zoom, 1.4f * cheats.zoom / cheats.fov, damp(6, dt)); return; }
-    Char& p = *world.pl; V2 m = (in.mouse - V2{VW / 2.f, VH / 2.f}) / cam.zoom; float pull = p.aiming ? .42f : .17f; bool sniper = p.g().w == W_MARKSMAN && p.aiming; if (sniper) pull = .8f; V2 want = p.pos() + m * pull + p.v * .12f; float z = 1.42f * profile.set.zoom * (p.aiming && !sniper ? 1.05f : 1) * (world.combatT > 0 ? .97f : 1) * (1 + .08f * world.focusK);
+    if (cheats.freeCam && screen == SC_PLAY) { V2 d{float(IsKeyDown(KEY_RIGHT)) - IsKeyDown(KEY_LEFT), float(IsKeyDown(KEY_DOWN)) - IsKeyDown(KEY_UP)}; cam.p += d * (260 * dt); cam.zoom = mix(cam.zoom, 1.6f * cheats.zoom / cheats.fov, damp(6, dt)); return; }
+    Char& p = *world.pl; V2 m = (in.mouse - V2{VW / 2.f, VH / 2.f}) / cam.zoom; float pull = p.aiming ? .42f : .17f; bool sniper = p.g().w == W_MARKSMAN && p.aiming; if (sniper) pull = .8f; V2 want = p.pos() + m * pull + p.v * .12f; float z = 1.6f * profile.set.zoom * (p.aiming && !sniper ? 1.05f : 1) * (world.combatT > 0 ? .97f : 1) * (1 + .08f * world.focusK);
     if (cheats.cineCam) { V2 c = p.pos(); int n = 1; for (auto& e : world.chars) if (e->hostile() && e->alive() && dist(e->p, p.p) < 190 && world.los(e->p, p.p)) { c += e->p; n++; } want = mix(p.pos(), c / float(n), .6f); z *= n > 1 ? 1.12f : 1.3f; }
     if (world.fin.id >= 0) { want = mix(want, world.fin.v ? mix(p.p, world.fin.v->pos(), .5f) : p.p, .7f); z *= cheats.noKillcam ? 1.05f : 1.28f; } else if (world.killcam > 0 && !cheats.noKillcam) { want = mix(want, world.killcamP, .55f); z *= 1.22f; }
     z *= cheats.zoom / cheats.fov; float r = world.fin.id >= 0 || world.killcam > 0 ? 9 : 7; cam.tgt = want; cam.p = mix(cam.p, want, damp(cheats.cineCam ? 3 : r, dt)); cam.zoom = mix(cam.zoom, z, damp(5, dt));

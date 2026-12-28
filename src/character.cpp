@@ -46,7 +46,7 @@ void World::moveChar(Char& c, V2 want, float accel, float dt) {
 }
 
 void World::updateChar(Char& c, float dt) {
-    if (dt <= 0 && !c.isPlayer()) { return; }
+    if (dt <= 0 && !c.isPlayer()) { if (c.hasBody && !c.ragOn && b2Body_IsEnabled(c.body)) b2Body_SetLinearVelocity(c.body, {0, 0}); return; }
     auto dec = [&](float& t) { t = std::max(0.f, t - dt); };
     dec(c.fireCd); dec(c.stagger); dec(c.disarmed); dec(c.flash); dec(c.iframes); dec(c.muzzle); dec(c.comboT); dec(c.chainT); dec(c.landT); dec(c.swapT); dec(c.dropT); c.hurtT += dt; c.stT += dt;
     c.recoil *= 1 - damp(9, dt); c.bloom *= 1 - damp(5.5f, dt); c.kickV *= 1 - damp(16, dt);

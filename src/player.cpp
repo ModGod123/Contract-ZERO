@@ -12,6 +12,7 @@ void World::updatePlayer(Char& c, float dt, float rdt, const Input& in) {
     const Settings& S = profile.set; static bool crouchLatch = false; bool script = !playerInput;
     if (cheats.infHealth) c.hp = c.maxHp;
     if (cheats.infStamina) c.stam = c.maxStam;
+    static const float REST[4] = {.7f, .5f, .35f, .2f}; float rest = c.maxHp * REST[difficulty()]; if (c.hurtT > 5 && c.hp < rest) c.hp = std::min(rest, c.hp + dt * 7);          // catch your breath: only part of the bar comes back by itself
     // aim follows the mouse in real time, even while the world is slowed
     if (!script && c.st != CS_SCRIPT) {
         V2 d = aimAt - c.p; float want = len(d) > 3 ? angOf(d) : c.face;

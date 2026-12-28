@@ -7,10 +7,10 @@
 World world;
 const DiffDef DIFFS[4] = {
     // name     react  aimErr view  aggr dmg  coord reinf tokens
-    {"EASY",    .95f, .150f, .80f, .55f, .55f, .25f, .5f, 2},
-    {"NORMAL",  .60f, .095f, 1.0f, .80f, .80f, .55f, 1.f, 3},
-    {"HARD",    .38f, .060f, 1.2f, 1.0f, 1.0f, .85f, 1.3f, 4},
-    {"ELITE",   .22f, .034f, 1.4f, 1.25f, 1.15f, 1.f, 1.6f, 6}};
+    {"EASY",    .95f, .150f, .80f, .55f, .30f, .25f, .5f, 2},
+    {"NORMAL",  .60f, .095f, 1.0f, .80f, .46f, .55f, 1.f, 3},
+    {"HARD",    .38f, .060f, 1.2f, 1.0f, .70f, .85f, 1.3f, 4},
+    {"ELITE",   .22f, .034f, 1.4f, 1.25f, 1.0f, 1.f, 1.6f, 6}};
 int World::difficulty() const { return cheats.enemyDiff >= 0 ? std::clamp(int(cheats.enemyDiff + .5f), 0, 3) : cfg.diff; }
 
 void World::clear() {
@@ -101,7 +101,7 @@ static bool clearWalk(const World& w, V2 a, V2 b) {
     return true;
 }
 bool World::findPath(V2 a, V2 b, vector<V2>& out) {
-    out.clear(); a = nearestWalkable(a); b = nearestWalkable(b);
+    out.clear(); a = nearestWalkable(a); b = nearestWalkable(b); if (!walkable(int(a.x / TILE), int(a.y / TILE)) || !walkable(int(b.x / TILE), int(b.y / TILE))) return false;
     const int W = lvl.w, H = lvl.h, s = int(a.y / TILE) * W + int(a.x / TILE), g = int(b.y / TILE) * W + int(b.x / TILE);
     if (s == g || clearWalk(*this, a, b)) { out.push_back(b); return true; }
     static vector<float> G; static vector<int> P; static vector<uint8_t> C; G.assign(W * H, 1e9f); P.assign(W * H, -1); C.assign(W * H, 0);
@@ -131,7 +131,7 @@ bool World::inSmoke(V2 a, V2 b) const { for (auto& s : smokes) { V2 d = b - a; f
 void visibility(const World& w, V2 o, float r, float ext, vector<V2>& out) {
     struct S { V2 a, d; }; static vector<S> sg; static vector<float> an; sg.clear(); an.clear(); out.clear();
     V2 lo = o - V2{r, r}, hi = o + V2{r, r};
-    auto add = [&](V2 a, V2 b) { if (std::max(a.x, b.x) < lo.x || std::min(a.x, b.x) > hi.x || std::max(a.y, b.y) < lo.y || std::min(a.y, b.y) > hi.y) return; sg.push_back({a, b - a}); for (V2 p : {a, b}) if (p.x > lo.x && p.x < hi.x && p.y > lo.y && p.y < hi.y) { float t = angOf(p - o); an.push_back(t - .0002f); an.push_back(t); an.push_back(t + .0002f); } };
+    auto add = [&](V2 a, V2 b) { if (std::max(a.x, b.x) < lo.x || std::min(a.x, b.x) > hi.x || std::max(a.y, b.y) < lo.y || std::min(a.y, b.y) > hi.y) return; V2 d = b - a; float t0 = 0, t1 = 1; auto clip = [&](float p, float q) { if (std::fabs(p) < 1e-6f) return q >= 0; float r = q / p; if (p < 0) t0 = std::max(t0, r); else t1 = std::min(t1, r); return t0 <= t1; }; if (!clip(-d.x, a.x - lo.x) || !clip(d.x, hi.x - a.x) || !clip(-d.y, a.y - lo.y) || !clip(d.y, hi.y - a.y)) return; b = a + d * t1; a = a + d * t0; sg.push_back({a, b - a}); for (V2 p : {a, b}) { float t = angOf(p - o); an.push_back(t - .0002f); an.push_back(t); an.push_back(t + .0002f); } };
     for (auto& s : w.lvl.segs) add(s.a, s.b);
     for (auto& d : w.doors) if (!d->dead) { V2 c = d->center(), h = dirOf(d->ang()) * (d->len * .5f - 1); add(c - h, c + h); }
     V2 c[4] = {lo, {hi.x, lo.y}, hi, {lo.x, hi.y}}; for (int i = 0; i < 4; i++) { sg.push_back({c[i], c[(i + 1) & 3] - c[i]}); an.push_back(angOf(c[i] - o)); }

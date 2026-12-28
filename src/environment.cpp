@@ -56,7 +56,7 @@ void World::findPrompt() {
     prompt.clear(); useProp = nullptr; useItem = -1; useDoor = nullptr; useChar = nullptr; if (!pl->up() || pl->holding) { if (pl->holding) prompt = "SHIELD"; return; }
     float best = 34; V2 f = dirOf(pl->face);
     for (auto& u : props) { Prop& p = *u; if (p.dead) continue; const PropDef& d = p.def(); bool obj = useIsObjective(*this, p); bool free = (p.type == P_ALARM || p.type == P_BREAKER) && (!p.used || cheats.unlEnv) && p.objTag == 0; bool lift = p.hasDest && (obj || p.used || cfg.freeplay || p.objTag == 9); if (!obj && !free && !lift) continue;
-        V2 q = rot(pl->p - p.p, -p.ang); float L = std::hypot(std::max(0.f, std::fabs(q.x) - d.w * .5f), std::max(0.f, std::fabs(q.y) - d.h * .5f)) + (obj ? 0 : 6); if (L < std::min(best, 20.f + (obj ? 0 : 6))) { best = L; useProp = &p; } }
+        V2 q = rot(pl->p - p.p, -p.ang); float L = std::hypot(std::max(0.f, std::fabs(q.x) - d.w * .5f), std::max(0.f, std::fabs(q.y) - d.h * .5f)) + (obj ? 0 : 6); if (L < std::min(best, obj ? 32.f : 26.f)) { best = L; useProp = &p; } }
     if (useProp) { prompt = useProp->label.empty() ? (useProp->type == P_ALARM ? "Trigger alarm" : "Cut the lights") : useProp->label; return; }
     for (size_t i = 0; i < items.size(); i++) { Item& it = items[i]; if (it.z > 0 || it.hot || (it.kind != IT_WEAPON && it.kind != IT_FOLIO) || (it.kind == IT_WEAPON && weaponsLocked)) continue; float L = dist(it.p, pl->p) - (it.kind == IT_FOLIO ? 6 : 0) + (dot(norm(it.p - pl->p), f) < 0 ? 4 : 0); if (L < best && L < 20) { best = L; useItem = int(i); } }
     if (useItem >= 0) { Item& it = items[useItem]; prompt = it.kind == IT_FOLIO ? "Read folio" : string("Take ") + WEAPONS[it.w].name; return; }
