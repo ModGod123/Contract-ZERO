@@ -29,7 +29,7 @@ Senses run at about 10 Hz per enemy, movement every frame. States: idle, patrol,
 `saves/profile.sav` is text with an FNV checksum. A save is written to a temporary file, read back, then swapped in; the last good file becomes `.bak`. A damaged file falls back to the backup; if both are damaged the bad file is kept as `.corrupt`. Every value is clamped on load. Checkpoints are taken at each objective and kept in memory only.
 
 ## Override menu
-`cheatTable()` in `cheat_menu.cpp` is the single list behind the menu, presets, persistence, reset and tests. Gameplay code reads the `cheats` struct directly. To add one: a field in `cheats.hpp`, a table row, and the line of gameplay that reads it.
+`cheatTable()` in `cheat_menu.cpp` is the single list behind the menu, presets, persistence, reset and tests. Gameplay code reads the `cheats` struct directly. Opening it always shows a keypad first; only a hash of the code is in the source, which deters casual use but is not real security. To add one: a field in `cheats.hpp`, a table row, and the line of gameplay that reads it.
 
 ## Tests
 `ContractZero --bot <suite>`: `all quick menus save weapons gunfu ai cheats campaign campaign1 balance survival`, or `m1` to `m10` for one mission. Other tools are listed at the top of `main.cpp`.

@@ -23,7 +23,7 @@ Needs a 64-bit PC with OpenGL 3.3. The exe is not code-signed, so Windows SmartS
 | Shift | Sprint | Q | Focus (slow motion) |
 | Space | Roll, vault, dive through glass | Z / X | Lean |
 | Ctrl | Crouch, take cover; slide while sprinting | Tab | Tactical map |
-| `` `/~ `` | Hidden system override menu (fallback F10) | F11 | Fullscreen |
+| `` `/~ `` | Hidden system override menu, behind a keypad (fallback F10) | F11 | Fullscreen |
 
 Finishing people restores health and focus. An amber key over an enemy means a finisher is ready.
 

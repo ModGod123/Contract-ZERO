@@ -28,7 +28,8 @@ bool cheatsActive(); int  cheatsActiveCount(); void cheatsReset(); void cheatsAl
 string cheatsSerialize(); void cheatsDeserialize(const string& s);
 
 struct CheatMenu {
-    bool open = false; float k = 0, cool = 0; int tab = 0, sel = 0; float scroll = 0; string confirmMsg; void (*confirmAct)() = nullptr; int confirmSel = 1; string note; float noteT = 0; int presetSlot = 0;
-    void toggle(); void update(const Input& in, float dt); void draw();
+    bool open = false, locked = false; string code; float wrongT = 0; int padSel = 4;      // locked: the keypad is showing, not the menu
+    float k = 0, cool = 0; int tab = 0, sel = 0; float scroll = 0; string confirmMsg; void (*confirmAct)() = nullptr; int confirmSel = 1; string note; float noteT = 0; int presetSlot = 0;
+    void toggle(); void update(const Input& in, float dt); void draw(); void updatePad(const Input& in, float dt); void drawPad(); void press(int key); static bool matches(const string& s);
 };
 extern CheatMenu cheatMenu;

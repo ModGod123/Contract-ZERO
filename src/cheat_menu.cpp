@@ -88,11 +88,34 @@ void cheatsDeserialize(const string& s) {
     std::istringstream i(s); for (string t; std::getline(i, t, ';');) { size_t c = t.find(':'); if (c == string::npos) continue; string k = t.substr(0, c); float v = float(atof(t.c_str() + c + 1)); if (!std::isfinite(v)) continue; if (k == "enemyDiff") { cheats.enemyDiff = clampf(v, -1, 3); diffPick = cheats.enemyDiff + 1; continue; } for (auto& e : cheatTable()) if (counts(e) && k == e.key) { if (e.kind == CK_TOGGLE) *e.b = v != 0; else *e.f = clampf(v, e.lo, e.hi); } }
 }
 
-void CheatMenu::toggle() { if (cool > 0) return; open = !open; cool = .15f; confirmAct = nullptr; confirmMsg.clear(); audio.play(open ? S_GLITCH : S_UIBACK, .7f, open ? 1 : .8f); if (!open) saveProfile(); }
+void CheatMenu::toggle() { if (cool > 0) return; open = !open; locked = open; code.clear(); wrongT = 0; padSel = 4; cool = .15f; confirmAct = nullptr; confirmMsg.clear(); audio.play(open ? S_GLITCH : S_UIBACK, .7f, open ? 1 : .8f); if (!open) saveProfile(); }
+
+// ------------------------------------------------------------------ access keypad, shown every time the menu is called
+static constexpr int PAD_CLEAR = 9, PAD_ZERO = 10, PAD_BACK = 11;                 // cells 0..8 are digits 1..9
+static Rectangle padCell(int i) { return {265.f + (i % 3) * 38, 146.f + (i / 3) * 30, 34, 26}; }
+static uint32_t codeHash(const string& s) { uint32_t h = 2166136261u; for (char c : "cz-override:" + s) h = (h ^ uint8_t(c)) * 16777619u; return h; }
+static constexpr uint32_t CODE_HASH = 3078765822u;       // the digits are not spelled out here; a four-digit code deters, it does not secure
+bool CheatMenu::matches(const string& s) { return codeHash(s) == CODE_HASH; }
+void CheatMenu::press(int c) {
+    if (wrongT > 0) return; if (c == PAD_CLEAR) code.clear(); else if (c == PAD_BACK) { if (!code.empty()) code.pop_back(); } else if (code.size() < 4) code += c == PAD_ZERO ? '0' : char('1' + c);
+    audio.play(S_UIOK, .5f, 1.1f + .04f * c); if (code.size() < 4) return;
+    if (matches(code)) { locked = false; code.clear(); k = .3f; audio.play(S_GLITCH, .8f); } else { wrongT = .7f; audio.play(S_DRY); audio.play(S_UIBACK, 1, .6f); }
+}
+void CheatMenu::updatePad(const Input& in, float dt) {
+    if (wrongT > 0) { wrongT -= dt; if (wrongT <= 0) code.clear(); } if (in.back) { toggle(); return; }
+    static V2 lm{}; for (int i = 0; i < 12; i++) if (CheckCollisionPointRec(in.mouse, padCell(i))) { if (len(in.mouse - lm) > .5f || in.click) padSel = i; if (in.click) { press(i); lm = in.mouse; return; } } lm = in.mouse;
+    if (in.left) padSel = padSel / 3 * 3 + (padSel % 3 + 2) % 3; if (in.right) padSel = padSel / 3 * 3 + (padSel % 3 + 1) % 3; if (in.up) padSel = (padSel + 9) % 12; if (in.dn) padSel = (padSel + 3) % 12;
+    for (char c : in.typed) if (c >= '0' && c <= '9' && locked) { padSel = c == '0' ? PAD_ZERO : c - '1'; press(padSel); } if (locked && in.bksp) press(PAD_BACK); else if (locked && in.ok) press(padSel);
+}
+void CheatMenu::drawPad() {
+    using namespace ui; float e = smooth(k), sh = wrongT > 0 ? std::sin(wrongT * 60) * 4 * wrongT : 0, x = 250 + sh, h = 204 * e, y = 76 + (204 - h) / 2; rect(0, 0, VW, VH, Color{0, 0, 0, uint8_t(150 * e)}); rect(x, y, 140, h, rgb(0x121114)); frame(x, y, 140, h, wrongT > 0 ? C_RED : alpha(C_RED, .7f)); if (e < .95f) return;
+    textC(x + 70, 86, wrongT > 0 ? "ACCESS DENIED" : "ENTER CODE", wrongT > 0 ? C_RED : C_DIM); for (int i = 0; i < 4; i++) { float cx = x + 22 + i * 26; bool on = i < int(code.size()); rect(cx, 104, 18, 24, rgb(0x1e1b20)); rect(cx, 127, 18, 1, on ? C_AMBER : C_LINE); if (on) rect(cx + 6, 113, 6, 6, wrongT > 0 ? C_RED : C_AMBER); }
+    static const char* N[12] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", "CLR", "0", "DEL"}; for (int i = 0; i < 12; i++) { Rectangle r = padCell(i); r.x += sh; bool f = i == padSel; rect(r.x, r.y, r.width, r.height, f ? rgb(0x5a181a) : rgb(0x242126)); rect(r.x, r.y, r.width, 1, f ? C_RED : rgb(0x3a353c)); float s = i < 9 || i == PAD_ZERO ? 2 : 1; textC(r.x + r.width / 2 + (s > 1), r.y + (s > 1 ? 6 : 9), N[i], f ? C_BONE : rgb(0xb8aea2), s); } textC(x + 70, 266, "ESC CLOSE", C_DIM);
+}
 
 static constexpr float X0 = 60, Y0 = 26, W0 = 520, H0 = 308, LY = 78, RH = 13; static constexpr int VIS = 17;
 void CheatMenu::update(const Input& in, float dt) {
-    cool = std::max(0.f, cool - dt); noteT -= dt; k = toward(k, open ? 1 : 0, dt * 5); if (!open) return;
+    cool = std::max(0.f, cool - dt); noteT -= dt; k = toward(k, open ? 1 : 0, dt * 5); if (!open) return; if (locked) { updatePad(in, dt); return; }
     auto rows = [&]() { vector<const CheatEntry*> r; for (auto& e : cheatTable()) if (e.tab == tab) r.push_back(&e); return r; };
     if (confirmAct) { if (in.left || in.right || in.up || in.dn || in.tab) confirmSel ^= 1; bool yes = in.click && CheckCollisionPointRec(in.mouse, {230, 190, 80, 16}), no = in.click && CheckCollisionPointRec(in.mouse, {330, 190, 80, 16}); if (in.ok) (confirmSel == 0 ? yes : no) = true; if (yes) { auto f = confirmAct; confirmAct = nullptr; audio.play(S_STAMP); f(); } else if (no || in.back) { confirmAct = nullptr; audio.play(S_UIBACK); } return; }
     if (in.back) { toggle(); return; }
@@ -107,7 +130,7 @@ void CheatMenu::update(const Input& in, float dt) {
 }
 void drawDiagnostics(float x, float y, float w);      // developer_tools.cpp
 void CheatMenu::draw() {
-    if (k <= 0) return; using namespace ui; float e = smooth(k), t = ui::clock; float h = H0 * e, y = Y0 + (H0 - h) / 2; Color bg{18, 17, 20, uint8_t(238 * e)};
+    if (k <= 0) return; if (locked) { drawPad(); return; } using namespace ui; float e = smooth(k), t = ui::clock; float h = H0 * e, y = Y0 + (H0 - h) / 2; Color bg{18, 17, 20, uint8_t(238 * e)};
     rect(0, 0, VW, VH, Color{0, 0, 0, uint8_t(150 * e)}); rect(X0, y, W0, h, bg); frame(X0, y, W0, h, alpha(C_RED, .75f * e));
     if (e < .98f) { for (int i = 0; i < 14; i++) rect(X0 + rng.r(-20, 20), y + rng.f() * h, W0 * rng.f(), rng.r(1, 5), Color{214, 48, 44, uint8_t(rng.r(20, 110))}); return; }
     for (int i = 0; i < int(H0); i += 3) rect(X0 + 1, Y0 + i, W0 - 2, 1, Color{0, 0, 0, 34}); rect(X0 + 1, Y0 + std::fmod(t * 60, H0 - 2), W0 - 2, 2, Color{232, 158, 58, 14});
