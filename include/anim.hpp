@@ -38,6 +38,7 @@ struct Ragdoll {
     Skel read() const;
     V2 pos() const { return bodyPos(body[TORSO]); }
     float speed() const { return len(bodyVel(body[TORSO])); }
+    V2 ragSafeVel() const { return b2Body_IsValid(body[TORSO]) ? bodyVel(body[TORSO]) : V2{1, 0}; }
 };
 
 // Inverted-pendulum balance: `lean` is the chest offset from the feet. Muscles resist up to `strength`; past that you go down.

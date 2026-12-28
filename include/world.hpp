@@ -75,7 +75,7 @@ struct Char {
     Balance bal; Ragdoll rag; bool ragOn = false; float downT = 0; bool settled = false;
     Pose pose, scriptPose; bool useScript = false; float gait = 0, footDist = 0; Skel sk{}, from{}; float blendT = 0, blendDur = 0;
     V2 tail[2][3]{}; bool tailInit = false; float vis = 0;       // coat tails; player sight fade
-    AIState ai; b2BodyId dummy{}; bool friendlyFire = false; float dead_t = 0; bool counted = false; V2 lastHitDir{1, 0};
+    AIState ai; b2BodyId dummy{}; bool friendlyFire = false, intro = false; float dead_t = 0; bool counted = false; V2 lastHitDir{1, 0};
     bool alive() const { return st != CS_DEAD; }
     bool up() const { return st == CS_STAND || st == CS_ROLL || st == CS_SLIDE || st == CS_VAULT; }
     bool isPlayer() const { return type == CT_PLAYER; }
@@ -98,7 +98,7 @@ extern const DiffDef DIFFS[4];
 
 struct SpawnDef { CharType t; V2 p; float face; WId w; int group; BossId boss; int look; vector<V2> patrol; };
 
-struct WorldCfg { int mission = 0; int diff = 1; bool freeplay = false; int graphicsParticles = 2; };
+struct WorldCfg { int mission = 0; int diff = 1; bool freeplay = false; int graphicsParticles = 2; int trainKind = 0 /*0 static 1 moving 2 guards 3 tactical 4 elites*/, trainCount = 3; };
 enum SpecialMission { M_SAFEHOUSE = 10, M_TRAINING = 11, M_SURVIVAL = 12, M_TOTAL = 13 };
 
 struct RadioLine { int who; string text; float t = 0, dur = 0; };
@@ -124,7 +124,7 @@ struct World {
     FinisherRun fin; Stats stats; V2 aimAt{}; bool playerInput = true;
     string prompt; Prop* useProp = nullptr; int useItem = -1; Door* useDoor = nullptr; Char* useChar = nullptr;
     // survival / training
-    int wave = 0; float waveT = 3; int waveLeft = 0; vector<V2> spawns; int trainMode = 0;
+    V2 safeHaz{}; int wave = 0; float waveT = 3; int waveLeft = 0; vector<V2> spawns; int trainMode = 0;
     vector<vector<int8_t>> navDummy; vector<uint8_t> nav; float navT = 0; int pathBudget = 0; int aiFrame = 0;
     b2BodyId groundBody{};
 
@@ -170,6 +170,7 @@ struct World {
     void  light(V2 p, float r, Color c, float in, float z = 18);
     int   difficulty() const;
 };
+constexpr int N_NARR = -1;                         // narrator speaker id
 extern World world;
 void levelBuild(int mission, World& w);            // levels.cpp
 void visibility(const World& w, V2 o, float r, float extend, vector<V2>& out);   // sight / light polygon
