@@ -9,7 +9,7 @@ void Renderer::drawChar(World& w, Char& c, float a) {
     if (c.hurtT < .07f && c.alive()) t = ca(Color{255, 150, 140, 255}, a); if (c.burn > 0) t = blend(t, ca(rgb(0x5a4038), a), .4f); float glow = c.hurtT < .05f ? .35f : c.isPlayer() ? .16f : .05f;
     // soft contact shadow
     b.spr(art.glow, xy(k.pelvis) + (xy(k.chest) - xy(k.pelvis)) * .4f, 0, ca(BLACK, .62f * a), .82f * bd, {0});
-    if (L.coatTails && c.tailInit) for (int i = 0; i < 2; i++) for (int j = 2; j > 0; j--) b.stretch(P[PT_TAIL], at(c.tail[i][j - 1], mix(k.pelvis.z, 3.f, j * .33f)), at(c.tail[i][j], mix(k.pelvis.z, 2.f, j * .45f)), 5.4f, t, 1);
+    if (L.coatTails && c.tailInit) for (int i = 0; i < 2; i++) for (int j = 2; j > 0; j--) b.stretch(P[PT_TAIL], at(c.tail[i][j - 1], mix(k.pelvis.z, 3.f, j * .33f)), at(c.tail[i][j], mix(k.pelvis.z, 2.f, j * .45f)), 5.2f - j * .5f, t, 1);
     for (int i = 0; i < 2; i++) { V2 fd = dirOf(c.ragOn || c.settled ? angOf(xy(k.ft[i]) - xy(k.kn[i])) : k.yaw); b.stretch(P[PT_SHOE], at(xy(k.ft[i]) - fd * 1.6f, k.ft[i].z + .5f), at(xy(k.ft[i]) + fd * 3.4f, k.ft[i].z + .5f), 3, t); b.stretch(P[PT_SHIN], k.kn[i], k.ft[i], 3.5f * bd, t, .8f); b.stretch(P[PT_THIGH], k.hip[i], k.kn[i], 4.4f * bd, t, 1.4f, glow); }
     auto arm = [&](int i) { b.stretch(P[PT_FARM], k.el[i], k.ha[i], 3.3f * bd, t, .9f, glow); b.stretch(P[PT_UARM], k.sh[i], k.el[i], 3.9f * bd, t, 1.5f, glow); };
     auto hand = [&](int i) { b.spr(P[PT_HAND], xy(k.ha[i]), k.yaw, t, 1, {k.ha[i].z}); };

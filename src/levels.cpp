@@ -26,7 +26,7 @@ struct LB {
     void deskSet(float x, float y, float deg = 0) { prop(P_DESK, x, y, deg); V2 o = rot({0, 1.05f}, deg * DEG2RAD); prop(P_CHAIR, x + o.x, y + o.y, deg - 90); }
     Light& light(float x, float y, float r, uint32_t c, float in = 1, int flick = 0, int circ = 0) { Light l; l.p = T(x, y); l.r = r * TILE; l.c = rgb(c); l.intensity = in; l.flicker = flick; l.circuit = circ; l.phase = rng.r(0, 50); w.lights.push_back(l); return w.lights.back(); }
     void spot(float x, float y, float r, uint32_t c, float in, float deg, float half, int circ = 0) { Light& l = light(x, y, r, c, in, 0, circ); l.ang = deg * DEG2RAD; l.cone = half * DEG2RAD; }
-    void neon(const char* s, float x, float y, float deg, uint32_t c, float size = 1, float flick = 0) { w.neons.push_back({s, T(x, y), deg * DEG2RAD, rgb(c), size, flick}); V2 n = rot({0, 1}, deg * DEG2RAD); light(x + n.x * .8f, y + n.y * .8f, 7.5f, c, 1.1f, flick > 0 ? 2 : 0); }
+    void neon(const char* s, float x, float y, float deg, uint32_t c, float size = 1, float flick = 0) { w.neons.push_back({s, T(x, y), deg == 180 ? 0.f : deg * DEG2RAD, rgb(c), size, flick}); V2 n = rot({0, 1}, deg * DEG2RAD); light(x + n.x * .8f, y + n.y * .8f, 7.5f, c, 1.1f, flick > 0 ? 2 : 0); }
     void foe(CharType t, float x, float y, float deg, WId wp, int group = 0, vector<V2> pat = {}, BossId b = BOSS_NONE) { for (auto& q : pat) q = T(q.x, q.y); w.deferred.push_back({t, T(x, y), deg * DEG2RAD, wp, group, b, -1, pat}); }
     void boss(BossId b, float x, float y, float deg, WId wp, int group) { foe(CT_BOSS, x, y, deg, wp, group, {}, b); }
     void civ(float x, float y) { w.deferred.push_back({CT_CIV, T(x, y), rng.r(-PI, PI), W_FISTS, 0, BOSS_NONE, LK_CIV1 + rng.i(4), {}}); }

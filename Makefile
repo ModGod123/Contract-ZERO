@@ -17,7 +17,7 @@ RLC  := rcore rshapes rtextures rtext rmodels raudio utils rglfw
 B2C  := $(notdir $(basename $(wildcard $(BOX2D)/src/*.c)))
 
 INC      := -Iinclude -Ibuild/gen -I$(RAYLIB)/src -I$(BOX2D)/include
-CXXFLAGS := -std=c++20 -O2 -Wall -Wextra -Wno-missing-field-initializers -Wno-unused-parameter -Wno-misleading-indentation $(INC)
+CXXFLAGS := -std=c++20 -O2 -Wall -Wno-missing-field-initializers -Wno-unused-parameter -Wno-misleading-indentation $(INC)
 RLFLAGS  := -std=gnu99 -O2 -w -DPLATFORM_DESKTOP_GLFW -DGRAPHICS_API_OPENGL_33 -I$(RAYLIB)/src -I$(RAYLIB)/src/external/glfw/include
 B2FLAGS  := -std=gnu17 -O2 -w -DNDEBUG -I$(BOX2D)/include -I$(BOX2D)/src
 
@@ -66,7 +66,7 @@ $(W)/ContractZero.exe: $(SRC:src/%.cpp=$(W)/%.o) $(RLC:%=$(W)/rl_%.o) $(B2C:%=$(
 test: linux
 	sh tests/run_tests.sh $(L)/ContractZero
 wine-test: windows
-	sh tests/run_tests.sh "wine $(W)/ContractZero.exe" quick
+	sh tests/run_tests.sh "env -i PATH=$(PATH) HOME=$(HOME) DISPLAY=$(DISPLAY) WINEDEBUG=-all wine $(W)/ContractZero.exe" quick
 
 package: windows
 	rm -rf build/pkg && mkdir -p build/pkg/ContractZero dist

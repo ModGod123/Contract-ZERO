@@ -3,6 +3,7 @@
 //   ContractZero --bot <suite>        headless tests: all quick menus save weapons gunfu ai cheats campaign campaign1 balance survival
 //   ContractZero --demo <mission> <frames> <every> <dir> [god]   let the autopilot play in a window and write PNG frames
 //   ContractZero --still <mission> <tx> <ty> <zoom> <file>       render one view of a map
+//   ContractZero --music <track> <intensity> <boss> <file.wav>   render 24 s of the live synth
 //   ContractZero --screen <n> <file>                             render one menu screen
 #include "audio.hpp"
 #include "game.hpp"
@@ -24,13 +25,13 @@ static void renderFrame(const Input& in, float dt) {
     auto t0 = std::chrono::steady_clock::now(); bool play = game.screen == SC_PLAY || game.screen == SC_PAUSE || game.screen == SC_DEAD; bool sight = play && !game.menuWorld && !cheats.freeCam && world.pl->alive(); if (cheatMenu.open || game.screen == SC_PAUSE || game.mapPick) dt = 0;
     Camera2 cam = game.cam; if (play || game.screen == SC_CUTSCENE) cam.p += (world.shakeV * (profile.set.shake * cheats.shake) + world.camKick * (.6f * profile.set.shake * cheats.shake)) / cam.zoom; cam.p = {std::round(cam.p.x * cam.zoom) / cam.zoom, std::round(cam.p.y * cam.zoom) / cam.zoom};          // snap to whole pixels: no shimmer
     renderer.drawWorld(world, cam, dt, sight); renderer.compose(world, dt, sight, game.screen == SC_PLAY || game.screen == SC_PAUSE ? smooth(world.focusK) : 0, play ? game.lowHp * .8f + sat(.35f - world.pl->hurtT) * 1.2f : 0, game.screen == SC_DEAD || (play && !world.pl->alive()) ? sat(world.endT) : 0);
-    BeginTextureMode(renderer.final); game.drawUI(in); EndTextureMode(); renderer.cpuMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    SetTextureFilter(art.albedo, TEXTURE_FILTER_POINT); BeginTextureMode(renderer.final); game.drawUI(in); EndTextureMode(); SetTextureFilter(art.albedo, TEXTURE_FILTER_BILINEAR); /* UI art stays crisp */ renderer.cpuMs = std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - t0).count();
     BeginDrawing(); ClearBackground(BLACK); renderer.present(viewRect()); EndDrawing();
 }
 static void shot(const char* f) { Image i = LoadImageFromTexture(renderer.final.texture); ImageFlipVertical(&i); ImageFormat(&i, PIXELFORMAT_UNCOMPRESSED_R8G8B8); ImageResizeNN(&i, VW * 2, VH * 2); ExportImage(i, f); UnloadImage(i); }
 
 int main(int argc, char** argv) {
-    string mode = argc > 1 ? argv[1] : ""; if (mode == "--bot") return runTests(argc > 2 ? argv[2] : "all") ? 1 : 0;
+    string mode = argc > 1 ? argv[1] : ""; if (mode == "--music" && argc > 5) return renderMusic(atoi(argv[2]), float(atof(argv[3])), atoi(argv[4]), 24, argv[5]) ? 0 : 1; if (mode == "--bot") return runTests(argc > 2 ? argv[2] : "all") ? 1 : 0;
     bool dev = mode == "--demo" || mode == "--still" || mode == "--screen"; if (dev) saveDirOverride = "build/demo-saves"; int lr = loadProfile(); (void)lr;
     SetTraceLogLevel(dev ? LOG_WARNING : LOG_INFO); SetConfigFlags(FLAG_WINDOW_RESIZABLE | (profile.set.vsync && !dev ? FLAG_VSYNC_HINT : 0)); InitWindow(dev ? 640 : 1280, dev ? 360 : 720, "CONTRACT: ZERO"); if (!IsWindowReady()) return 2; SetExitKey(KEY_NULL); SetWindowMinSize(640, 360); HideCursor();
     art.build(true); if (!renderer.init()) { TraceLog(LOG_ERROR, "Renderer could not start. OpenGL 3.3 is required."); CloseWindow(); return 3; }

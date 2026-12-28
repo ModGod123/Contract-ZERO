@@ -27,7 +27,7 @@ enum Part { PT_HEAD, PT_TORSO, PT_BELLY, PT_UARM, PT_FARM, PT_HAND, PT_THIGH, PT
 
 struct Art {
     Texture2D albedo{}, normal{}, font{};                  // shared layout
-    Spr floor[F_MAT_COUNT], wall[WT_COUNT], prop[P_COUNT], propB[P_COUNT] /*second storey: car roofs*/, part[LK_COUNT][PT_COUNT], weapon[32], glyph[96], portrait[LK_COUNT];
+    Spr floor[F_MAT_COUNT], wall[WT_COUNT], prop[P_COUNT], propB[P_COUNT] /*second storey: car roofs*/, part[LK_COUNT][PT_COUNT], weapon[32], icon[32] /*side profile, for menus and HUD*/, glyph[96], portrait[LK_COUNT];
     Spr white, blood[6], hole, scorch, casing, shard[3], glow, smoke, puddle, folio, medkit, ammo, crosshair, doorTop, crack;
     void build(bool upload);                       // upload=false in headless runs: layout only
     void unload();

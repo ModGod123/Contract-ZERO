@@ -152,7 +152,7 @@ void World::updateFinisher(float dt) {
     const FPhase& ph = f.ph[fin.phase]; fin.t += dt; float fa = fin.ang; V2 dir = dirOf(fa), base = v->ragOn ? v->pos() : fin.origin;
     if (f.need != N_GLASS && f.need != N_PIT && !v->ragOn && ph.faceAway) { RayHit h = physRay(phys, base, base + dir * 16.f, CAT_WALL | CAT_LOW | CAT_PROP); if (h.hit) base = h.p - dir * (f.need == N_WALL ? 8.f : 7.f); }
     // the player steps to the mark; the victim is held at the origin
-    V2 want = base - dir * ph.d; RayHit bl = physRay(phys, base, want, CAT_WALL); if (bl.hit) want = bl.p + bl.n * 5.6f;
+    V2 want = base - dir * (ph.d + 3.5f); RayHit bl = physRay(phys, base, want, CAT_WALL); if (bl.hit) want = bl.p + bl.n * 5.6f;
     float k = damp(26, dt); V2 np = mix(c.p, want, k); c.v = (np - c.p) / std::max(dt, .001f); c.p = np; b2Body_SetTransform(c.body, toB(np), b2MakeRot(0)); c.v = {}; c.face = angMix(c.face, fa, k);
     WClass wc = c.wd().cls; if (f.need == N_BOTTLE) wc = WC_BLADE; c.scriptPose = posePP(ph.p, wc, f.need == N_BOTTLE ? W_KNIFE : c.g().w); c.aim = 1;
     if (v->st == CS_SCRIPT) { v->p = mix(v->p, base, k); b2Body_SetTransform(v->body, toB(v->p), b2MakeRot(0)); b2Body_SetLinearVelocity(v->body, {0, 0}); v->v = {}; v->face = angMix(v->face, ph.faceAway ? fa : fa + PI, k); v->scriptPose = poseVP(ph.v); }

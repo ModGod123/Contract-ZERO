@@ -301,13 +301,15 @@ void paintPortrait(int id) {
     if (L.hat == HAT_HOOD) fill([&](float x, float y) { return ell(x, y, 12, 9.5f, 7, 8.4f) && !ell(x, y, 12, 10.5f, 4.4f, 5.8f); }, L.coat);
     if (L.hat == HAT_CAP) { fill([&](float x, float y) { return ell(x, y, 12, 6, 5.6f, 4.4f) && y < 6; }, shade(L.coat, .8f)); fill([&](float x, float y) { return y > 5.4f && y < 6.8f && std::fabs(x - 11) < 6; }, shade(L.coat, .5f)); }
     if (L.hat == HAT_BRIM) { fill([&](float x, float y) { return ell(x, y, 12, 4.4f, 4.9f, 3.8f) && y < 5; }, rgb(0x2a2a32)); fill([&](float x, float y) { return ell(x, y, 12, 5.4f, 8.5f, 1.3f); }, rgb(0x1c1c22)); }
-    if (L.glasses) for (float x : {9.8f, 14.2f}) s.rect(x - 1.7f, 9, 3.4f, 1.9f, rgb(0x0c0c10), 1, 0, .6f); else if (L.hat != HAT_HELMET) for (float x : {9.9f, 14.1f}) { s.rect(x - 1, 9.6f, 2, .5f, rgb(0x120c0a), 1, 0); s.rect(x - .5f, 9.9f, 1, .8f, rgb(0x1a1210), 1, 0); s.rect(x - 1.4f, 8.2f, 2.8f, .6f, shade(L.hair, .7f), 1, 0); }
-    s.rect(11.7f, 10, .6f, 2.4f, shade(L.skin, .62f), 1, 0); s.rect(10.4f, 13.8f, 3.2f, .5f, shade(L.skin, .42f), 1, 0);
+    fill([&](float x, float y) { return ell(x, y, 7.1f, 10.4f, .9f, 1.6f) || ell(x, y, 16.9f, 10.4f, .9f, 1.6f); }, shade(L.skin, .8f));
+    if (L.hat == HAT_BUN || L.hat == HAT_LONG) fill([&](float x, float y) { return ell(x, y, 12, 6.8f, 5.9f, 5.6f) && !ell(x, y, 12.6f, 10.8f, 4.5f, 5.4f); }, shade(L.hair, .92f));
+    if (L.glasses) { for (float x : {9.7f, 14.3f}) { s.rect(x - 1.8f, 8.8f, 3.6f, 2.6f, rgb(0x17161a), 1, 0, .8f); s.rect(x - 1.2f, 9.4f, 2.4f, 1.4f, rgb(id == LK_MARTA ? 0x9ab0b8 : 0x3a4450), 1, 0, .4f); if (id == LK_MARTA) s.rect(x - .3f, 9.7f, .9f, .9f, rgb(0x1a1210), 1, 0); } s.rect(11.4f, 9.3f, 1.2f, .5f, rgb(0x17161a), 1, 0); } else if (L.hat != HAT_HELMET) for (float x : {9.9f, 14.1f}) { s.rect(x - 1, 9.6f, 2, .5f, rgb(0x120c0a), 1, 0); s.rect(x - .5f, 9.9f, 1, .8f, rgb(0x1a1210), 1, 0); s.rect(x - 1.4f, 8.2f, 2.8f, .6f, shade(L.hair, .7f), 1, 0); }
+    s.rect(11.7f, 10, .6f, 2.4f, shade(L.skin, .62f), 1, 0); s.rect(10.2f, 13.6f, 3.6f, .6f, blend(shade(L.skin, .5f), rgb(0x7a2a2a), .4f), 1, 0); s.rect(10.8f, 14.8f, 2.4f, .5f, shade(L.skin, .72f), 1, 0); if (id == LK_MARTA || id == LK_ANVIL) for (float x : {9.3f, 14.1f}) s.rect(x - .4f, 12.4f, .5f, 1.9f, shade(L.skin, .7f), 1, 0);
     if (id == LK_DUMMY) return;
     art.portrait[id] = blit(s);
 }
 Spr paintWeapon(int w) {
-    Color st = rgb(0x3a3e46), hi = rgb(0x7a828c), wd = rgb(0x6a4226), bk = rgb(0x1a1b20); Canvas s(w == W_KNIFE || w == W_TKNIFE ? 9 : w <= W_MAGNUM ? 9.5f : w >= W_GRENADE && w != W_HAMMER ? 5 : w == W_PIPE ? 17 : w == W_SWORD ? 21 : w == W_HAMMER ? 18 : 23, w == W_HAMMER ? 8 : 5, w + 300);
+    Color st = rgb(0x565c68), hi = rgb(0xa2acb8), wd = rgb(0x6a4226), bk = rgb(0x1a1b20); Canvas s(w == W_KNIFE || w == W_TKNIFE ? 9 : w <= W_MAGNUM ? 9.5f : w >= W_GRENADE && w != W_HAMMER ? 5 : w == W_PIPE ? 17 : w == W_SWORD ? 21 : w == W_HAMMER ? 18 : 23, w == W_HAMMER ? 8 : 5, w + 300);
     float H = s.H() / 2;
     auto bar = [&](float x, float L, float t, Color c, float z = 3, float gl = .7f) { s.rect(x, H - t / 2, L, t, c, z, .5f, .3f, gl); };
     switch (w) {
@@ -336,6 +338,39 @@ Spr paintWeapon(int w) {
     s.ink(.55f); return blit(s);
 }
 
+// side-on profiles for menus and the HUD, muzzle to the right, 44 x 18
+Spr paintIcon(int w) {
+    Canvas s(44, 18, w + 500); const Color K = rgb(0x4a505c), H = rgb(0x8c96a4), B = rgb(0x23252c), W = rgb(0x8a5630), D = rgb(0x5e3820), S = rgb(0xc8d2dc), G = rgb(0xb8903a);
+    auto r = [&](float x, float y, float ww, float h, Color c, float rad = .6f) { s.rect(x, y, ww, h, c, 3, .6f, rad, .6f); };
+    auto shine = [&](float x, float y, float ww) { s.rect(x, y, ww, .8f, WHITE, 3, 0); }; (void)shine;
+    auto grip = [&](float x, float y, float len_, Color c) { for (float i = 0; i < len_; i += .5f) s.rect(x - i * .28f, y + i, 4, .6f, i < .6f ? shade(c, 1.2f) : c, 3, .4f); };
+    auto guard = [&](float x, float y) { s.line({x, y}, {x + 1, y + 3}, .8f, B, 3); s.line({x + 1, y + 3}, {x + 5, y + 3}, .8f, B, 3); s.line({x + 5, y + 3}, {x + 5.4f, y}, .8f, B, 3); };
+    switch (w) {
+        case W_PISTOL: r(12, 4, 20, 4, K); r(12, 4, 20, 1.2f, H); grip(14, 8, 8, B); guard(18, 8); for (int i = 0; i < 4; i++) r(13 + i * 1.4f, 5.4f, .6f, 2, B, 0); r(31, 5, 1.6f, 1.6f, B); break;
+        case W_PISTOL45: r(10, 3.6f, 24, 4.6f, rgb(0xb0b6be)); r(10, 3.6f, 24, 1.2f, rgb(0xe2e6ea)); r(16, 8, 14, 1.4f, K); grip(12, 8, 8.6f, W); guard(16.6f, 8.6f); r(8.6f, 3, 2, 2.6f, K); break;
+        case W_REVOLVER: r(18, 4, 18, 2.6f, H); r(18, 6.4f, 12, 1.2f, K); r(13, 4, 7.4f, 5.6f, K, 1.6f); for (int i = 0; i < 3; i++) r(14 + i * 2, 5, .8f, 3.6f, B, 0); grip(11, 8, 7.6f, W); guard(15, 9); r(35, 3, 1, 1.4f, B); r(10.6f, 3, 2, 2, B); break;
+        case W_MAGNUM: r(18, 3.4f, 23, 4, rgb(0xc8b078)); r(18, 7.2f, 20, 1.6f, rgb(0x8a7440)); r(12, 3.4f, 8, 7, rgb(0xa88c50), 2); for (int i = 0; i < 3; i++) r(13.2f + i * 2.2f, 4.8f, .9f, 4.4f, rgb(0x5a4a24), 0); grip(10, 9, 8, rgb(0xe8e0d0)); guard(14, 10); r(39.6f, 2.2f, 1.2f, 1.6f, B); break;
+        case W_SMG: r(8, 5, 22, 5, K); r(8, 5, 22, 1.2f, H); r(30, 6.2f, 8, 2, H); r(1, 6, 7, 1.4f, B); r(1, 6, 1.4f, 6, B); grip(12, 10, 6.6f, B); r(20, 10, 3.6f, 8, B); guard(14.6f, 10); break;
+        case W_SMG2: r(6, 4, 27, 6.6f, rgb(0x2e4444), 1.4f); r(8, 2.6f, 20, 1.8f, rgb(0x6a9a90)); r(33, 6, 6, 2.2f, K); r(1, 5, 5, 6, rgb(0x263838), 1); grip(20, 10, 7, rgb(0x263838)); r(9, 10, 5, 2.6f, B); break;
+        case W_PUMP: r(17, 5, 26, 1.8f, H); r(17, 7.4f, 21, 1.6f, K); r(24, 6.8f, 9, 3.2f, W, 1); r(11, 5, 8, 4.4f, K); for (float i = 0; i < 11; i += .5f) s.rect(11 - i, 5.4f + i * .3f, .6f, 3.2f + i * .16f, i < 9.6f ? W : B, 3, .3f); guard(12.4f, 9.2f); break;
+        case W_DOUBLE: r(16, 4.6f, 23, 2, H); r(16, 6.8f, 23, 1.8f, K); r(18, 8.4f, 9, 2, W, 1); r(11, 4.6f, 6, 4.8f, rgb(0xb09a68)); for (float i = 0; i < 10.4f; i += .5f) s.rect(11 - i, 5 + i * .36f, .6f, 3.6f + i * .14f, i < 9 ? W : D, 3, .3f); guard(12, 9.2f); break;
+        case W_AUTOSG: r(10, 4.4f, 18, 5.4f, K); r(28, 5, 14, 2.2f, H); r(26, 7.4f, 10, 2.6f, B, 1); r(1, 5, 9, 3.6f, B, 1); grip(13, 9.8f, 6.6f, B); s.circ(21, 13, 4.2f, B, 3, 1); s.circ(21, 13, 1.4f, K, 4, .4f); break;
+        case W_RIFLE: r(10, 4.8f, 15, 4.6f, K); r(10, 4.8f, 15, 1.1f, H); r(25, 5.2f, 10, 3.4f, B, .8f); r(35, 6, 8, 1.4f, H); r(40, 4, 1, 2.4f, B); r(1, 5, 9, 4.8f, B, 1); grip(13, 9.4f, 6.4f, B); for (float i = 0; i < 7; i += .5f) s.rect(19 + i * .28f, 9.4f + i, 3.4f, .6f, K, 3, .3f); r(13, 3, 9, 1.4f, B); break;
+        case W_BATTLE: r(11, 5, 15, 4.6f, K); r(26, 5.4f, 11, 3.6f, W, 1); r(37, 6.2f, 7, 1.6f, H); r(41.4f, 4.2f, 1, 2.4f, B); for (float i = 0; i < 10; i += .5f) s.rect(11 - i, 5.2f + i * .22f, .6f, 4 + i * .14f, W, 3, .3f); grip(14, 9.4f, 6, W); r(20, 9.4f, 4.4f, 6, K); break;
+        case W_MARKSMAN: r(11, 6.4f, 14, 3.8f, rgb(0x55553f)); r(25, 7, 19, 1.4f, H); r(24, 8, 9, 2, rgb(0x55553f), .8f); r(12, 2.4f, 13, 2.8f, B, 1.2f); r(24, 1.8f, 3, 4, B, .6f); r(14, 5, 1.4f, 1.6f, K); r(21, 5, 1.4f, 1.6f, K); for (float i = 0; i < 10; i += .5f) s.rect(11 - i, 6.6f + i * .14f, .6f, 3.6f + i * .22f, rgb(0x55553f), 3, .3f); grip(14, 10, 5.6f, B); r(19, 10, 3.6f, 3.4f, B); break;
+        case W_KNIFE: r(9, 7.6f, 9, 3, B, 1); r(17.6f, 6.6f, 1.4f, 5, G); s.line({19, 8.4f}, {32, 8.4f}, 2.2f, S, 3); s.line({19, 9.6f}, {30, 9.4f}, 1.6f, H, 3); break;
+        case W_TKNIFE: for (int i = 0; i < 3; i++) { float y = 4 + i * 4.4f, x = 10 + i * 3; r(x, y, 6, 1.8f, rgb(0x7a2024), .8f); s.line({x + 6, y + .9f}, {x + 19, y + .9f}, 1.8f, S, 3); } break;
+        case W_PIPE: s.line({4, 14}, {38, 5}, 2.6f, rgb(0x7c848e), 3); s.line({5, 13}, {37, 4.6f}, .8f, S, 3.4f); s.line({36, 7}, {41, 4.6f}, 4.4f, rgb(0x6a5c50), 3); s.line({3, 14.4f}, {10, 12.4f}, 3, B, 3); break;
+        case W_SWORD: s.line({2, 14.6f}, {12, 11.6f}, 2.4f, rgb(0x7a2024), 3); s.line({11, 9}, {13.6f, 14}, 1.8f, G, 3); s.line({13, 11.4f}, {42, 3}, 2, S, 3); s.line({13, 12}, {40, 4}, .8f, H, 3); break;
+        case W_HAMMER: s.line({3, 15}, {33, 6.4f}, 2.2f, W, 3); s.line({30, 1.6f}, {35, 13}, 7, rgb(0x6c727c), 3); s.line({28.6f, 2.4f}, {33.4f, 13}, 1.4f, H, 3.4f); break;
+        case W_GRENADE: s.circ(22, 11, 5.8f, rgb(0x4e6040), 3, 2); for (int i = -1; i <= 1; i++) { s.rect(17, 10.6f + i * 3, 10, .6f, rgb(0x2c3824), 3, 0); s.rect(21.6f + i * 3, 6, .6f, 10, rgb(0x2c3824), 3, 0); } r(20.4f, 2.6f, 3.4f, 3.4f, K); s.line({23, 3}, {28, 7}, 1, H, 3); s.circ(18.6f, 3.6f, 1.6f, G, 3, 0); s.circ(18.6f, 3.6f, .8f, B, 3, 0); break;
+        case W_FLASH: r(18, 5, 8, 11.6f, rgb(0xc4c8cc), 1); r(18, 8, 8, 2, rgb(0x3a6ac0), 0); r(20, 2.4f, 4, 3, K); s.line({23, 3}, {28, 7}, 1, H, 3); break;
+        case W_BOTTLE: r(10, 5, 16, 7, rgb(0x2f7a4a), 2); r(26, 6.6f, 9, 3.6f, rgb(0x3a8a58), 1); r(34, 6.2f, 2, 4.2f, rgb(0x7a2024)); r(13, 5.6f, 9, 5.8f, rgb(0xd8cca8), .4f); break;
+        default: r(16, 5, 12, 8, rgb(0xc89878), 2.6f); for (int i = 0; i < 4; i++) r(17 + i * 2.7f, 3.6f, 2.2f, 4.4f, rgb(0xd8a888), 1); break;
+    }
+    s.ink(.4f); return blit(s);
+}
+
 // 5x7 column font, ASCII 32..126
 const uint8_t FONT[95][5] = {
     {0,0,0,0,0},{0,0,0x5F,0,0},{0,7,0,7,0},{0x14,0x7F,0x14,0x7F,0x14},{0x24,0x2A,0x7F,0x2A,0x12},{0x23,0x13,8,0x64,0x62},{0x36,0x49,0x56,0x20,0x50},{0,0,7,0,0},{0,0x1C,0x22,0x41,0},{0,0x41,0x22,0x1C,0},{0x2A,0x1C,0x7F,0x1C,0x2A},{8,8,0x3E,8,8},{0,0x50,0x30,0,0},{8,8,8,8,8},{0,0x60,0x60,0,0},{0x20,0x10,8,4,2},
@@ -353,7 +388,7 @@ void Art::build(bool upload) {
     for (int t = 0; t < WT_COUNT; t++) wall[t] = paintWall(WallTex(t));
     for (int t = 0; t < P_COUNT; t++) { prop[t] = paintProp(PropType(t)); propB[t] = paintRoof(PropType(t)); }
     for (int l = 0; l < LK_COUNT; l++) { paintLook(l); paintPortrait(l); }
-    for (int w = 1; w < W_COUNT; w++) weapon[w] = paintWeapon(w);
+    for (int w = 1; w < W_COUNT; w++) weapon[w] = paintWeapon(w), icon[w] = paintIcon(w); icon[0] = paintIcon(0);
     for (int g = 0; g < 95; g++) { Canvas s(3, 4, g); for (int i = 0; i < 5; i++) for (int j = 0; j < 8; j++) if (FONT[g][i] >> j & 1) s.px(i, j, WHITE, 1); glyph[g] = blit(s); }
     { Canvas s(4, 4); s.rect(0, 0, 4, 4, WHITE, 1, 0); white = blit(s, true); }
     for (int i = 0; i < 6; i++) { Canvas s(22, 22, i + 900); Color c = rgb(0x5a0c10); s.circ(11, 11, 3 + i * .6f, c, 1, .6f, .95f); for (int k = 0; k < 16 + i * 3; k++) { float a = s.r.f() * 6.28f, d = 3 + s.r.f() * s.r.f() * 8; V2 p{11 + std::cos(a) * d, 11 + std::sin(a) * d}; s.line({11, 11}, mix({11, 11}, p, .75f), .9f, c, 1, .9f); s.circ(p.x, p.y, .5f + s.r.f() * 1.2f, shade(c, .8f + s.r.f() * .4f), 1.2f, .5f, .95f); } blood[i] = blit(s); }

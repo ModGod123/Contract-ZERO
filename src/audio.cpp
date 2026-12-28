@@ -82,12 +82,12 @@ struct Synth {
         // bass: driven saw through a moving low-pass
         bE *= .99991f; bP += bF / SR; if (bP > 1) bP -= 1; float saw = bP * 2 - 1, cut = .02f + .10f * bE * bE * (.4f + in); bL += cut * (saw - bL); float bs = std::tanh(bL * (1.5f + T.dirt * 4 * (boss ? 1.6f : 1))) * std::pow(bE, 1.3f) * lv[1];
         // arp + delay
-        aE *= .99968f; aP += aF / SR; if (aP > 1) aP -= 1; float ar = (aP < .5f ? 1.f : -1.f) * aE * aE * .3f * lv[3]; lE *= .99995f; lP += lF * (1 + .004f * std::sin(float(t) * 33)) / SR; if (lP > 1) lP -= 1; float ld = (std::fabs(lP * 2 - 1) * 2 - 1 + .4f * (lP < .3f)) * lE * lE * .34f * lv[4];
+        aE *= .99968f; aP += aF / SR; if (aP > 1) aP -= 1; float ar = (aP < .5f ? 1.f : -1.f) * aE * aE * .62f * lv[3]; lE *= .99995f; lP += lF * (1 + .004f * std::sin(float(t) * 33)) / SR; if (lP > 1) lP -= 1; float ld = (std::fabs(lP * 2 - 1) * 2 - 1 + .4f * (lP < .3f)) * lE * lE * .6f * lv[4];
         size_t dn = size_t(SR * 60 / bpm * .75f); float de = dl[(di + dl.size() - std::min(dn, dl.size() - 1)) % dl.size()]; dl[di] = ar * .8f + ld * .7f + de * .42f; di = (di + 1) % dl.size();
         // pad: six detuned saws
-        float pd = 0; for (int i = 0; i < 6; i++) { pP[i] += pF[i % 3] * (i < 3 ? 1.003f : .997f) / SR; if (pP[i] > 1) pP[i] -= 1; pd += pP[i] * 2 - 1; } float pc = .012f + .012f * std::sin(float(t) * .21f) + .03f * in; pL += pc * (pd - pL); pL2 += pc * (pL - pL2); float pump = 1 - .55f * std::pow(kE, 4.f) * lv[2]; float pa = pL2 * .16f * pump;
+        float pd = 0; for (int i = 0; i < 6; i++) { pP[i] += pF[i % 3] * (i < 3 ? 1.003f : .997f) / SR; if (pP[i] > 1) pP[i] -= 1; pd += pP[i] * 2 - 1; } float pc = .05f + .03f * std::sin(float(t) * .21f) + .07f * in; pL += pc * (pd - pL); pL2 += pc * (pL - pL2); float pump = 1 - .55f * std::pow(kE, 4.f) * lv[2]; float pa = pL2 * .26f * pump;
         if (sh.sting.exchange(false)) { stE = 1; } stE *= .99997f; float st = 0; if (stE > .01f) for (int i = 0; i < 3; i++) { stP[i] += pF[i] * 2 / SR; st += std::sin(stP[i] * 2 * PI) * stE * .1f; }
-        float dry = k * .85f + sn * .55f + ht * .28f + bs * .42f; float ml = dry + ar * .3f + ld * .5f + de * .42f + pa * (.7f + .3f * std::sin(float(t) * .5f)) + st, mr = dry + ar * .5f + ld * .5f + de * .3f + pa * (.7f - .3f * std::sin(float(t) * .5f)) + st; float mv = sh.vol * trackFade * .5f;
+        float dry = k * .85f + sn * .8f + ht * .8f + bs * .4f; float ml = dry + ar * .3f + ld * .5f + de * .42f + pa * (.7f + .3f * std::sin(float(t) * .5f)) + st, mr = dry + ar * .5f + ld * .5f + de * .3f + pa * (.7f - .3f * std::sin(float(t) * .5f)) + st; float mv = sh.vol * trackFade * .5f;
         // ambience
         float n2 = r.f() * 2 - 1; rn1 += .35f * (nz - rn1); rn2 += .35f * (n2 - rn2); float rn = sh.rain * .11f, cr0 = .06f * (nz - cr); cr += cr0; float crowd = cr * sh.crowd * (.8f + .5f * std::sin(float(t) * 1.7f) * std::sin(float(t) * 2.9f)) * .5f; tr += .004f * (n2 - tr); float tf = tr * sh.traffic * 3.2f * (.5f + .5f * std::sin(float(t) * .17f) * std::sin(float(t) * .071f)); wn += (.01f + .008f * std::sin(float(t) * .31f)) * (nz - wn); float w = wn * sh.wind * 1.6f; float av = sh.amb;
         L = ml * mv + (rn1 * rn + crowd + tf + w) * av; R = mr * mv + (rn2 * rn + crowd * .9f + tf * .8f + w * 1.1f) * av;
@@ -112,3 +112,7 @@ void Audio::play(Snd s, float v, float p, float pan) {
     Sound& q = b[size_t(k)]; SetSoundVolume(q, clampf(v * fx, 0, 1)); SetSoundPitch(q, clampf(p * mix(1.f, .55f, slow), .25f, 3)); SetSoundPan(q, clampf(1 - pan, 0, 1)); PlaySound(q);
 }
 void Audio::at(Snd s, V2 p, float v, float pi) { float d = dist(p, ear); if (d > 620) return; float k = 1 - d / 620; play(s, v * k * k, pi, .5f + clampf((p.x - ear.x) / 640, -.4f, .4f)); }
+bool renderMusic(int track, float in, bool boss, float sec, const char* path) {
+    sh.track = track; sh.inten = in; sh.boss = boss; sh.vol = .7f; sh.amb = .85f; auto y = std::make_unique<Synth>(); y->cur = track; vector<float> v(size_t(sec * SR) * 2); for (size_t i = 0; i < v.size() / 2; i++) y->frame(v[i * 2], v[i * 2 + 1]);
+    Wave w{unsigned(v.size() / 2), SR, 32, 2, v.data()}; Wave c = WaveCopy(w); WaveFormat(&c, SR, 16, 2); bool ok = ExportWave(c, path); UnloadWave(c); return ok;
+}

@@ -12,7 +12,7 @@ void Game::confirm(const string& t, void (*fn)()) { confirmText = t; confirmFn =
 void Game::menuScene() {
     WorldCfg c; c.mission = 0; c.graphicsParticles = profile.set.effects; world.load(c, profile); world.deferred.clear(); world.playerInput = false; menuWorld = true; world.radio.clear();
     for (auto& ch : world.chars) if (!ch->isPlayer()) { b2DestroyBody(ch->body); } world.chars.erase(world.chars.begin() + 1, world.chars.end()); world.pl = world.chars[0].get();
-    world.teleport(*world.pl, {37.4f * TILE, 24.6f * TILE}); world.pl->face = -2.4f; cam.p = cam.tgt = {33 * TILE, 23 * TILE}; cam.zoom = cam.zt = 1.9f; screen = SC_MENU; ui::resetFocus(); cs.on = false; mapOpen = false; fade = 1;
+    world.teleport(*world.pl, {37.4f * TILE, 24.6f * TILE}); world.pl->face = -2.4f; cam.p = cam.tgt = {33 * TILE, 23 * TILE}; cam.zoom = cam.zt = 1.9f; screen = SC_MENU; ui::resetFocus(); cs.on = false; mapOpen = false; fade = 1; ui::focusOn(profile.started ? "Continue" : "New Game");
 }
 void Game::startMission(int m, bool fp) {
     mission = m; freeplay = fp; menuWorld = false; cp.valid = false; cpObj = 999; WorldCfg c; c.mission = m; c.diff = profile.diff; c.freeplay = fp; c.graphicsParticles = profile.set.effects; c.trainKind = trainKind; c.trainCount = trainCount; world.load(c, profile);

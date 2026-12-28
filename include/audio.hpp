@@ -13,3 +13,4 @@ struct Audio {
     void at(Snd s, V2 p, float vol = 1, float pitch = 1);          // positional
 };
 extern Audio audio;
+bool renderMusic(int track, float intensity, bool boss, float seconds, const char* path);      // offline render of the live synth, for checking levels
