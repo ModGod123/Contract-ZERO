@@ -5,7 +5,13 @@
 using namespace ui;
 
 static const vector<string> DIFFN = {"Easy", "Normal", "Hard", "Elite"}; static const vector<string> Q3 = {"Low", "Medium", "High"};
-static void logo(float x, float y, float k) { shadow(x, y, "CONTRACT:", C_BONE, k); float zx = x + 9 * 6 * k + 4 * k; shadow(zx, y, "ZERO", C_RED, k); float ox = zx + 18 * k; line({ox + k * .5f, y + 7.4f * k}, {ox + 4.4f * k, y - .4f * k}, std::max(1.f, k * .55f), C_INK); }
+// stacked so it sits inside the menu panel; the last O is struck through
+static void logo(float x, float y, float k) { shadow(x, y, "CONTRACT:", C_BONE, k); float zy = y + 9 * k; shadow(x, zy, "ZERO", C_RED, k); float ox = x + 18 * k; line({ox + k * .5f, zy + 7.4f * k}, {ox + 4.4f * k, zy - .4f * k}, std::max(1.f, k * .55f), C_INK); }
+static void cursor(V2 m) {                                  // outlined pixel arrow; the light tip is the hot spot
+    static const char* A[] = {"o", "oo", "o#o", "o##o", "o###o", "o####o", "o#####o", "o######o", "o####ooo", "o##o#o", "o#oo##o", "oo  o#o", "     oo"};
+    m = {std::floor(m.x) - 1, std::floor(m.y) - 2};
+    for (int y = 0; y < 13; y++) for (int x = 0; A[y][x]; x++) if (A[y][x] != ' ') rect(m.x + x, m.y + y, 1, 1, A[y][x] == 'o' ? C_INK : C_BONE);
+}
 static void header(const char* t, const char* sub) { rect(0, 0, VW, VH, Color{8, 7, 10, 176}); rect(24, 24, 3, 18, C_RED); text(33, 23, t, C_BONE, 2); textR(616, 32, sub, C_DIM); rect(24, 46, 592, 1, C_LINE); }
 static void marksTag() { textR(616, 22, fmt("%d MARKS", profile.marks), C_AMBER); }
 static bool backBtn(float y = 332) { return button({24, y, 90, 14}, "Back"); }
@@ -58,8 +64,8 @@ void Game::drawMap(const Input& in) {
 
 // ------------------------------------------------------------------ menus
 static void menuMain(Game& g) {
-    rect(0, 0, 214, VH, Color{8, 7, 10, 150}); rect(214, 0, 1, VH, alpha(C_RED, .35f)); logo(24, 30, 3); text(25, 60, "Twelve signed. One was struck off.", C_DIM);
-    float y = 92; auto item = [&](const char* l, bool en = true, const string& r = "") { bool b = button({22, y, 176, 16}, l, en, r); y += 18; return b; }; int next = std::min(profile.unlocked, 10) - 1;
+    rect(0, 0, 214, VH, Color{8, 7, 10, 150}); rect(214, 0, 1, VH, alpha(C_RED, .35f)); logo(24, 16, 3); text(25, 74, "Twelve signed.", C_DIM); text(25, 84, "One was struck off.", C_DIM);
+    float y = 104; auto item = [&](const char* l, bool en = true, const string& r = "") { bool b = button({22, y, 176, 16}, l, en, r); y += 18; return b; }; int next = std::min(profile.unlocked, 10) - 1;
     if (item("Continue", profile.started, profile.started ? fmt("%02d", next + 1) : "")) g.startMission(next); if (item("New Game")) { if (profile.done) g.confirm("Start the story from the beginning? Weapons, marks and upgrades are kept.", [] { profile.unlocked = 1; profile.done = 0; saveProfile(); game.startMission(0); }); else g.startMission(0); }
     if (item("Mission Select")) g.go(SC_MISSIONS); if (item("Training")) g.go(SC_TRAINSETUP); if (item("Survival")) g.go(SC_SURVSETUP); if (item("Weapon Collection")) g.go(SC_COLLECTION); if (item("Upgrades")) g.go(SC_UPGRADES); if (item("Settings")) { g.back = SC_MENU; g.go(SC_SETTINGS); } if (item("Credits")) g.go(SC_CREDITS); if (item("Exit")) g.confirm("Leave?", [] { game.quit = true; }); y += 6; cycle({22, y, 176, 16}, "Difficulty", profile.diff, DIFFN);
     textR(620, 344, fmt("%d MARKS   FOLIOS %d/20", profile.marks, profile.folioCount()), C_DIM);
@@ -119,5 +125,5 @@ void Game::drawUI(const Input& raw) {
     if (toastT > 0) { float w = width(toast) + 16; rect(VW / 2.f - w / 2, 8, w, 13, Color{12, 11, 15, uint8_t(220 * sat(toastT))}); textC(VW / 2.f, 11, toast, alpha(C_AMBER, toastT)); }
     if (fade > 0) rect(0, 0, VW, VH, Color{0, 0, 0, uint8_t(255 * sat(fade))});
     cheatMenu.draw();
-    if ((screen != SC_PLAY && screen != SC_CUTSCENE) || cheatMenu.open) { V2 m = raw.mouse; line(m, m + V2{7, 7}, 1, C_BONE); line(m, m + V2{0, 9}, 1, C_BONE); line(m, m + V2{4, 2}, 1, C_BONE); }
+    if ((screen != SC_PLAY && screen != SC_CUTSCENE) || cheatMenu.open) cursor(raw.mouse);
 }

@@ -1,7 +1,7 @@
 GLFW_ICON ICON "app.ico"
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,2,0,0
+PRODUCTVERSION 1,2,0,0
 BEGIN
   BLOCK "StringFileInfo"
   BEGIN
@@ -9,7 +9,7 @@ BEGIN
     BEGIN
       VALUE "FileDescription", "CONTRACT: ZERO"
       VALUE "ProductName", "CONTRACT: ZERO"
-      VALUE "ProductVersion", "1.0"
+      VALUE "ProductVersion", "1.2"
       VALUE "OriginalFilename", "ContractZero.exe"
     END
   END
